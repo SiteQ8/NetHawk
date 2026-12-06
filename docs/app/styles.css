@@ -9,6 +9,8 @@ a{color:var(--teal)}
 .wrap{max-width:1120px;margin:0 auto;padding:22px 20px 72px}
 .mono{font-variant-numeric:tabular-nums}
 .muted{color:var(--dim)}
+.demo-note{margin:0 0 12px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--dim);font-size:13px;line-height:1.5}
+.demo-note b{color:var(--text)}
 
 /* login */
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}

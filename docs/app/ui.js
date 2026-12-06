@@ -170,6 +170,7 @@
     var started = data.first_ts ? new Date(data.first_ts * 1000).toISOString().replace("T", " ").substr(0, 19) + " UTC" : "unknown";
 
     var html = "";
+    if (currentScenario) html += '<p class="demo-note"><b>Demo data:</b> the results shown here come from a bundled sample capture and only show how the tool works. Every host, domain and organisation in it is fictional.</p>';
     html += '<p class="tag-line">' + esc(DATA_NAME) + " &middot; started " + esc(started) + "</p>";
     html += '<div id="focusbar" class="focusbar hidden"></div>';
     html += '<div class="cards">';
