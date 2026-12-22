@@ -21,6 +21,13 @@ Keep a Changelog, and the project uses semantic versioning.
 * The list of conversations opens in the order of the bytes sent, and its heading
   says so.
 
+### Fixed
+
+* A scan that found port 21, 23, 110 or 143 open was reported as that service in
+  clear text, at the time of the scan. Now the connection has to carry data before
+  it counts, so the timeline gives the time of the real session.
+* The list of all findings in the text report lines up again.
+
 ### Added
 
 * An About page, a notice on the first visit and a short tour of a result in the

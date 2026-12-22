@@ -107,6 +107,8 @@ class FlowTable:
                 fl.saw_rst = True
             if p.flags & FIN:
                 fl.saw_fin = True
+            if p.data_len:
+                fl.saw_data = True
             if p.payload:
                 if p.payload[:1] == b"\x16" and not fl.sni:
                     sni = parse_tls_sni(p.payload)

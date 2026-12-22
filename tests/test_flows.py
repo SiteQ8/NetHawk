@@ -3,7 +3,7 @@ import unittest
 import tests.pktbuild as B
 from nethawk.decode import decode
 from nethawk.flows import FlowTable, is_internal
-from nethawk.models import ACK, SYN, PSH
+from nethawk.models import ACK, PSH, RST, SYN
 
 
 def feed(table, frame, ts=1.0, linktype=1):
@@ -37,8 +37,18 @@ class TestFlowAggregation(unittest.TestCase):
         self.assertEqual(fl.b_ip, "203.0.113.5")
         self.assertTrue(fl.established)
         self.assertGreater(fl.a_to_b_bytes, 0)
+        self.assertTrue(fl.saw_data)
         self.assertIn("192.168.1.10", internal)
         self.assertIn("203.0.113.5", external)
+
+    def test_probe_of_open_port_carries_no_data(self):
+        table = FlowTable()
+        feed(table, B.eth(B.ipv4("192.168.1.10", "192.168.1.9", 6, B.tcp(41000, 21, SYN))), ts=1.0)
+        feed(table, B.eth(B.ipv4("192.168.1.9", "192.168.1.10", 6, B.tcp(21, 41000, SYN | ACK))), ts=1.1)
+        feed(table, B.eth(B.ipv4("192.168.1.10", "192.168.1.9", 6, B.tcp(41000, 21, RST))), ts=1.2)
+        flows, _, _ = table.finalize()
+        self.assertTrue(flows[0].established)
+        self.assertFalse(flows[0].saw_data)
 
     def test_dns_event_and_resolution_map(self):
         table = FlowTable()

@@ -170,7 +170,7 @@
       var dataOff = (d[off + 12] >> 4) * 4, flags = d[off + 13];
       var payload = d.length > off + dataOff ? d.subarray(off + dataOff) : null;
       var len = ipPayloadLen || (d.length - off);
-      return { ts: ts, src_ip: src, dst_ip: dst, proto: "TCP", src_port: sport, dst_port: dport, length: len, flags: flags, payload: payload };
+      return { ts: ts, src_ip: src, dst_ip: dst, proto: "TCP", src_port: sport, dst_port: dport, length: len, flags: flags, payload: payload, data_len: Math.max(0, len - dataOff) };
     }
     if (proto === 17) {
       if (d.length < off + 8) return null;
@@ -325,7 +325,7 @@
         else { aip = p.dst_ip; apt = p.dst_port; bip = p.src_ip; bpt = p.src_port; }
         fl = { proto: p.proto, a_ip: aip, a_port: apt, b_ip: bip, b_port: bpt, first_ts: p.ts, last_ts: p.ts,
                a_to_b_bytes: 0, b_to_a_bytes: 0, a_to_b_pkts: 0, b_to_a_pkts: 0,
-               saw_syn: false, saw_synack: false, saw_rst: false, saw_fin: false, sni: "", http_host: "", user_agent: "", http_auth: false };
+               saw_syn: false, saw_synack: false, saw_rst: false, saw_fin: false, saw_data: false, sni: "", http_host: "", user_agent: "", http_auth: false };
         flows[key] = fl;
       }
       if (p.src_ip === fl.a_ip && p.src_port === fl.a_port) { fl.a_to_b_bytes += p.length; fl.a_to_b_pkts++; }
@@ -336,6 +336,7 @@
         if (masked === SYN) fl.saw_syn = true; else if (masked === (SYN | ACK)) fl.saw_synack = true;
         if (p.flags & RST) fl.saw_rst = true;
         if (p.flags & FIN) fl.saw_fin = true;
+        if (p.data_len) fl.saw_data = true;
         if (p.payload && p.payload.length) {
           if (p.payload[0] === 0x16 && !fl.sni) { var sni = parseTlsSni(p.payload); if (sni) fl.sni = sni; }
           else if (!fl.http_host) {
@@ -557,7 +558,7 @@
     flows.forEach(function (f) {
       if (f.proto !== "TCP") return;
       var svc = CLEARTEXT[f.b_port]; if (!svc) return;
-      if (!established(f)) return;
+      if (!(established(f) && f.saw_data)) return;   // a scan that finds the port open is not a session
       var k = f.a_ip + "|" + f.b_ip + "|" + f.b_port; if (seen[k]) return; seen[k] = 1;
       var sev = (f.b_port === 21 || f.b_port === 23) ? "medium" : "low";
       out.push(F("cleartext_protocol", sev, f.a_ip, f.b_ip, svc + " in clear text",

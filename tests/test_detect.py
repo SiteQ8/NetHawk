@@ -13,6 +13,7 @@ def flow(a_ip, a_port, b_ip, b_port, first, last=None, out=0, inb=0,
     fl.b_to_a_bytes = inb
     fl.saw_syn = syn
     fl.saw_synack = synack
+    fl.saw_data = out + inb > 0
     return fl
 
 
@@ -124,6 +125,14 @@ class TestEnrichedDetectors(unittest.TestCase):
         f = flow("192.168.1.10", 40000, "192.168.1.9", 23, first=1.0, out=200, inb=200, synack=True)
         found = detect_cleartext_protocol([f], Config())
         self.assertTrue(any(x.category == "cleartext_protocol" for x in found))
+
+    def test_scan_that_finds_port_open_is_not_a_session(self):
+        from nethawk.detect import detect_cleartext_protocol
+        probe = flow("192.168.1.10", 41000, "192.168.1.9", 21, first=1.0, synack=True)
+        session = flow("192.168.1.10", 41700, "192.168.1.9", 21, first=90.0, out=60, inb=300, synack=True)
+        self.assertEqual(detect_cleartext_protocol([probe], Config()), [])
+        found = detect_cleartext_protocol([probe, session], Config())
+        self.assertEqual([x.first_ts for x in found], [90.0])
 
     def test_external_fanout(self):
         from nethawk.detect import detect_external_fanout

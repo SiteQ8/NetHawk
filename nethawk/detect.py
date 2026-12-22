@@ -319,7 +319,8 @@ def detect_cleartext_protocol(flows: List[Flow], cfg: Config) -> List[Finding]:
         svc = _CLEARTEXT_SERVICES.get(f.b_port)
         if not svc:
             continue
-        if not f.established:
+        # A scan that finds the port open is not a session: something has to be said.
+        if not (f.established and f.saw_data):
             continue
         key = (f.a_ip, f.b_ip, f.b_port)
         if key in seen:

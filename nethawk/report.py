@@ -63,7 +63,6 @@ def format_text(a: Analysis, use_color: bool = False) -> str:
         out.append(f"{_c('bold', on)}Incidents{reset}")
         for i, inc in enumerate(a.incidents, 1):
             out.extend(_incident_text(i, inc, on))
-        out.append("")
 
     out.append(f"{_c('bold', on)}All findings ({len(a.findings)}){reset}")
     if not a.findings:
@@ -71,7 +70,7 @@ def format_text(a: Analysis, use_color: bool = False) -> str:
     for f in a.findings:
         sc = _SEV_COLOR.get(f.severity, "dim")
         dst = f" -> {f.dst}" if f.dst else ""
-        out.append(f"  {_c(sc, on)}{f.severity.upper():<8}{reset} {f.category:<13} {f.src}{dst}  {f.title}")
+        out.append(f"  {_c(sc, on)}{f.severity.upper():<8}{reset} {f.category:<18} {f.src}{dst}  {f.title}")
         out.append(f"           {_c('dim', on)}{f.detail}{reset}")
         if f.mitre:
             ids = ", ".join(f"{m['id']} {m['name']}" for m in f.mitre)

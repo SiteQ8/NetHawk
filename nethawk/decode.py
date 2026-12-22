@@ -132,7 +132,7 @@ def _transport(ts, src, dst, proto, data, off, ip_payload_len) -> Optional[Packe
         flags = data[off + 13]
         payload = data[off + data_off:] if len(data) > off + data_off else b""
         length = ip_payload_len if ip_payload_len else len(data) - off
-        return Packet(ts, src, dst, "TCP", sport, dport, length, flags, payload)
+        return Packet(ts, src, dst, "TCP", sport, dport, length, flags, payload, max(0, length - data_off))
     if proto == 17:  # udp
         if len(data) < off + 8:
             return None

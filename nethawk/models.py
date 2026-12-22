@@ -16,6 +16,7 @@ class Packet:
     length: int = 0       # length of the ip payload in bytes
     flags: int = 0        # tcp flags
     payload: bytes = b""  # transport payload, used transiently for app parsing
+    data_len: int = 0     # tcp only: bytes after the header, from the headers, so a cut capture gives the same number
 
 
 # TCP flag bits.
@@ -45,6 +46,7 @@ class Flow:
     saw_synack: bool = False
     saw_rst: bool = False
     saw_fin: bool = False
+    saw_data: bool = False   # something was said, beyond opening and closing the connection
     sni: str = ""
     http_host: str = ""
     user_agent: str = ""
