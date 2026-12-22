@@ -1,129 +1,68 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="NetHawk">
+  </picture>
+</p>
+<!-- /logo -->
 
 # NetHawk
 
-### Reconstruct attacks from a packet capture
+NetHawk reads a packet capture and rebuilds the attack in it. It groups the packets into conversations, flags the suspicious ones, and joins what it finds on each host into one incident with a timeline, a confidence figure and a written summary.
 
-Drop in a capture and NetHawk rebuilds the conversations, flags the suspicious behavior, and correlates it into incidents, each with a timeline, a confidence score, and a plain English writeup. Not a wall of alerts, but a short answer to what happened, on which host, and how sure it is.
+It is a Python tool with no dependencies, and the same engine also runs in the browser: [open the demo](https://siteq8.github.io/NetHawk/), sign in with the account that is already filled in, and choose one of five sample captures or a file of your own. The file is read in the browser and is not uploaded.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-online-3DD6C4?style=flat-square)](https://siteq8.github.io/NetHawk/)
-[![Release](https://img.shields.io/badge/release-v0.3.0-8B5CF6?style=flat-square)](https://github.com/SiteQ8/NetHawk/releases/latest)
-![License](https://img.shields.io/badge/license-MIT-3DD6C4?style=flat-square)
-![Zero dependencies](https://img.shields.io/badge/dependencies-none-F5C542?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.9%2B-8B5CF6?style=flat-square)
+<img src="docs/gui.png" width="820" alt="An intrusion in NetHawk: the hosts by risk on the left, the attack laid out in time on the right, and under it what the first host did">
 
-**[Try it live in your browser](https://siteq8.github.io/NetHawk/)** (no install, and nothing you open is uploaded)
+## What it prints
 
-<br>
-
-<img src="docs/demo.gif" width="820" alt="NetHawk analyzing a capture and reconstructing an incident" />
-
-</div>
-
-## Why you would use it
-
-* **Answers, not alerts.** Each incident becomes a timeline with a confidence score and a plain English summary you can paste straight into a ticket.
-* **Installs nothing.** One zero dependency Python tool, plus a browser demo that needs no install at all.
-* **Reads real captures.** pcap and pcapng in either byte order, IPv4 and IPv6, VLAN and QinQ, checked against more than eighty real captures.
-* **Private by default.** The browser demo analyzes your capture locally and never uploads it, and the tool only ever reads captures, never sends traffic.
-* **Fast on real captures.** It analyzes around 800,000 packets from a 350 MB capture in under ten seconds using about 130 MB of memory, because it streams the capture rather than loading it all at once.
-* **Nothing to take on trust.** Every finding shows the evidence behind it and maps to a MITRE ATT&CK technique.
-
-## Live demo
-
-Open [the hosted demo](https://siteq8.github.io/NetHawk/) and press **Enter the demo**; the credentials are already filled in. Then pick a scenario, an intrusion with command and control and exfiltration, DNS tunneling, credentials sent in clear text, a port scan, or clean traffic with nothing to find, or drop your own capture. The analysis engine is ported to JavaScript and runs client side, so nothing you open leaves your browser. The view is shareable too: the address bar updates as you pick a scenario, switch tabs, and focus a host, so a link reopens exactly what you were looking at.
-
-<div align="center">
-<img src="docs/pages_login.png" width="600" alt="The demo sign in screen" />
-<br><br>
-<img src="docs/pages_app.png" width="600" alt="The demo home with the scenario gallery" />
-</div>
-
-NetHawk reads pcap and pcapng in either byte order, and decodes Ethernet (including stacked VLAN and 802.1ad QinQ tags), Linux cooked capture, raw IP, IPv4 and IPv6, and TCP, UDP, and ICMP. It has been run against more than eighty real captures from the tcpdump test corpus without crashing.
-
-
-## Demo data
-
-Demo data: the scenarios on the hosted demo load bundled sample captures, so the results they show are samples that only show how the tool works. Every host, domain and organisation in them is fictional. A capture you drop in yourself is analysed for real, in your browser.
-
-## The web GUI
-
-Run `nethawk serve` and open the printed address. Drop a capture into the page and it is analyzed locally: summary cards, host risk, reconstructed incidents each written up as a plain English summary with a visual attack timeline, a findings list with the observed ATT&CK techniques grouped by tactic, a host graph, a flows explorer, and traffic statistics with an activity over time chart. Expand any incident to see the exact findings and flows behind it, so nothing is a black box. Click any host, in the risk table, the graph, or an incident, and every view focuses on it: the findings and flows filter to that host and the graph highlights it and its neighbors. Keyboard shortcuts move you around fast: number keys switch tabs, the arrow keys step through hosts by risk, and escape clears the focus. You can export the result as JSON, as a list of indicators, or as a standalone HTML report. The whole interface is one document with no framework and no external resource, served by the standard library. The hosted demo above is the same interface, with the engine compiled to run in the browser.
-
-<div align="center">
-<img src="docs/gui.png" width="760" alt="An incident written up in plain English, above its attack timeline" />
-<br><br>
-<img src="docs/gui_evidence.png" width="760" alt="An incident expanded to show the findings and the exact flows behind it" />
-<br><br>
-<img src="docs/gui_focus.png" width="760" alt="The host graph focused on the compromised host, with its neighbors highlighted and the rest dimmed" />
-<br><br>
-<img src="docs/gui_findings.png" width="760" alt="The findings view with the observed ATT&CK techniques grouped by tactic" />
-<br><br>
-<img src="docs/gui_traffic.png" width="760" alt="Traffic statistics with an activity over time chart showing the exfiltration burst" />
-</div>
-
-```bash
-nethawk serve            # then open http://127.0.0.1:8080
-nethawk serve --open     # and open it in your browser automatically
-```
-
-## What makes it different
-
-Most tools stop at "suspicious traffic detected." NetHawk goes one step further and reconstructs the attack. It links the DNS lookup, the first connection, the periodic beaconing, and the large upload into a single ordered account, and it tells you how confident it is:
+The repository holds a small capture of an intrusion. This is the tool's own output for it:
 
 ```
-[1] 192.168.1.42  Possible command and control with data exfiltration  confidence 87%
-    09:15:03  DNS query for cdn.telemetry-sync.net
-    09:15:04  Periodic beaconing to 203.0.113.66 begins, about every 60s
-    09:15:04  First connection to 203.0.113.66
-    09:35:12  Large outbound transfer to 198.51.100.23 detected
+$ nethawk analyze examples/sample.pcap
+NetHawk report
+capture   examples/sample.pcap
+packets   302    flows 44    duration 21m 0s    started 2024-05-14 09:15:00 UTC
+hosts     5 internal, 3 external
+
+Top risk hosts
+   70  192.168.1.42
+   25  192.168.1.55
+
+Incidents
+  [1] 192.168.1.42  Possible command and control with data exfiltration  confidence 75%
+      timeline:
+        09:15:03  DNS query for cdn.telemetry-sync.net
+        09:15:04  Periodic beaconing to 203.0.113.66 (cdn.telemetry-sync.net) begins, about every 60s
+        09:15:04  First connection to 203.0.113.66
+        09:35:00  Large outbound transfer to 198.51.100.23 (backup-sync.example) detected
+        09:35:00  First connection to 198.51.100.23
 ```
 
-That is the whole idea: turn packets into a narrative a responder can act on.
+The full text also holds a summary of each incident and the findings behind it.
 
-## Why NetHawk
+## What it looks for
 
-Threat hunting in a capture usually means loading it into a heavy tool, clicking through thousands of packets, and holding the whole picture in your head. NetHawk does the first pass for you. It surfaces the handful of hosts worth looking at, explains why each one is flagged, and shows the sequence of events. Because it uses only the Python standard library, there is no dependency tree to vet before you run it on sensitive evidence, and it works the same on an air gapped machine as it does on your laptop.
+Every finding keeps the numbers that produced it and the ATT&CK technique it maps to. These are the default limits, and the ones marked with an option can be changed on the command line.
 
-## The dashboard
-
-Every analysis can be written to a single self contained HTML file, with no external resources, that you can open anywhere or attach to a ticket.
-
-<div align="center">
-<img src="docs/dashboard.png" width="760" alt="The standalone HTML dashboard NetHawk generates" />
-</div>
-
-## What it detects
-
-* Port scans, both vertical against one host and sweeps across many hosts.
-* DNS tunneling, from many high entropy subdomains under one parent name.
-* High rates of failed lookups, which can point to algorithmically generated domains.
-* Periodic beaconing, from the regularity of the intervals between connections.
-* Large outbound transfers that look like data leaving.
-* Credentials sent in clear text over HTTP.
-* Sensitive services in clear text, such as FTP and Telnet.
-* Long lived connections that can hide a tunnel.
-* Automation user agents such as curl, wget, and python requests.
-* A single host reaching an unusually large number of external destinations.
-* Contact with any indicator you supply in a list.
-
-Every finding carries the evidence that produced it and the MITRE ATT&CK technique it maps to, so nothing is a black box.
+| Finding | Fires when | ATT&CK |
+|---|---|---|
+| Port scan | One host tries 15 ports on another (`--scan-min-ports`), or one port on 15 hosts (`--scan-min-hosts`), and most tries go unanswered | T1046 |
+| Fan out | An inside host tries 50 outside hosts and most do not answer | T1046 |
+| DNS tunneling | 20 different, random looking subdomains are asked for under one domain | T1071.004 |
+| Failed lookups | 20 lookups fail, and they are at least half of the answers | T1568.002 |
+| Beaconing | 8 connections (`--beacon-min-conns`) at a steady interval of 10 seconds or more (`--beacon-min-interval`) | T1071 |
+| Large upload | 5 MB (`--exfil-min-bytes`) leave for one outside host, at least five times what comes back | T1048 |
+| Clear text credentials | An HTTP authorization header travels without TLS | T1552 |
+| Clear text service | FTP, Telnet, POP3 or IMAP is in use | T1040 |
+| Long connection | One connection lasts an hour and carries 100 KB | T1572 |
+| Automation agent | The user agent is a script or a tool, such as curl, wget or python-requests | T1071.001 |
+| Known indicator | An address or name from the list you pass with `--iocs` appears | T1071 |
 
 ## Install
 
-From the latest [release](https://github.com/SiteQ8/NetHawk/releases/latest), download the wheel and install it:
-
-```bash
-pip install nethawk-0.3.0-py3-none-any.whl
-```
-
-With pipx, straight from the repository:
-
-```bash
-pipx install git+https://github.com/SiteQ8/NetHawk.git
-```
-
-Or with pip from a clone:
+It needs Python 3.9 or later and nothing else.
 
 ```bash
 git clone https://github.com/SiteQ8/NetHawk.git
@@ -131,134 +70,126 @@ cd NetHawk
 pip install .
 ```
 
-You can also run it without installing anything, since it uses only the standard library:
+It also runs from the clone without being installed:
 
 ```bash
-git clone https://github.com/SiteQ8/NetHawk.git
-cd NetHawk
-python -m nethawk analyze capture.pcap
+python -m nethawk analyze examples/sample.pcap
 ```
 
-## Quick start
-
-Try it on the sample capture that ships with the project. Generate it once, then analyze it:
+## Use
 
 ```bash
-python examples/make_sample.py
-nethawk analyze examples/sample.pcap
-```
-
-You will see the compromised host, its command and control timeline, the large upload that follows, and a separate host running a port scan.
-
-## Usage
-
-Write a machine readable report:
-
-```bash
+nethawk analyze capture.pcap                             # the report as text
 nethawk analyze capture.pcap --format json > report.json
-```
-
-Write the standalone HTML dashboard:
-
-```bash
 nethawk analyze capture.pcap --format html -o report.html
+nethawk analyze capture.pcap --iocs iocs.txt             # one address or domain on each line
+nethawk flows capture.pcap --sort bytes --limit 40       # the conversations, largest first
 ```
 
-Match traffic against your own indicators, one IP or domain per line:
+On a busy network raise the limits until what remains is worth reading:
 
 ```bash
-nethawk analyze capture.pcap --iocs iocs.txt
+nethawk analyze capture.pcap --beacon-min-conns 12 --exfil-min-bytes 20000000 --scan-min-ports 25
 ```
 
-Tune the thresholds when a capture is noisy or unusually quiet:
+`analyze` returns 0 when the capture was read and 2 when the file is missing or is not a capture.
+
+## The page on your own machine
 
 ```bash
-nethawk analyze capture.pcap \
-  --beacon-min-conns 8 \
-  --exfil-min-bytes 20000000 \
-  --scan-min-ports 25
+nethawk serve          # then open http://127.0.0.1:8080
+nethawk serve --open   # opens it for you
 ```
 
-List the conversations in a capture, sorted by volume:
+It is the page of the demo, served by the standard library with no outside resources. It has five views of a capture: the incidents, the findings with their ATT&CK techniques, the conversations, a map of who talked to whom, and the traffic over time. Press a host and every view keeps only what concerns it.
+
+<img src="docs/gui_network.png" width="820" alt="The network view: each host is a circle sized by its traffic, and the lines between them are the conversations">
+
+Other programs can use the same server. It listens on localhost unless you give it another address:
 
 ```bash
-nethawk flows capture.pcap --sort bytes --limit 40
-```
-
-Open the web dashboard, or use it as a JSON API:
-
-```bash
-nethawk serve
-# then, from anywhere:
 curl --data-binary @capture.pcap http://127.0.0.1:8080/api/analyze
 ```
 
-The API returns the same structured result as the json report, so you can wire NetHawk into other tools without changing its zero dependency core. The server binds to localhost by default.
+## The report to attach to a ticket
+
+`--format html` writes one file with no outside resources, which opens anywhere and prints on white.
+
+<img src="docs/dashboard.png" width="820" alt="The report NetHawk writes: the facts of the capture and the hosts by risk on the left, the incidents on the right, and all the findings below">
 
 ## How it works
 
-NetHawk runs a simple pipeline:
-
 ```
-capture -> decode -> flows -> detect -> correlate -> score -> report
+capture > packets > conversations > findings > incidents > report
 ```
 
-It reads the capture with its own pcap and pcapng parser, decodes each packet down to the transport layer, and pulls out DNS names and answers, the TLS server name, and HTTP hosts along the way. It groups packets into flows, then runs the detectors over the flows and DNS events. The correlation step gathers the findings for each internal host, connects a resolved address back to the name that produced it, and lays the events out in time to form an incident. Each host gets a risk score, and the result is rendered as text, json, or the dashboard.
+The reader takes pcap and pcapng in either byte order. A pcap file is read one packet at a time, so a large one is not loaded whole, while a pcapng file goes into memory first. The decoder knows Ethernet with stacked VLAN tags, Linux cooked capture, raw IP, IPv4 and IPv6, TCP, UDP and ICMP, and it picks up DNS names and answers, the server name in TLS and HTTP hosts on the way. The detectors run over the conversations and the DNS events. Then the findings of each inside host are put together, each address is tied back to the name that led to it, and the events are laid out in time.
 
-Because it reads the byte counts from the packet headers, a capture taken with a snaplen still reports transfer sizes correctly even though the payloads are truncated.
+Transfer sizes come from the packet headers, so they are right even when the capture kept only the start of each packet.
 
-## Reducing noise
+| Path | What it holds |
+|---|---|
+| `nethawk/pcap.py`, `decode.py`, `apps.py` | The readers: files, packets, then DNS, TLS and HTTP |
+| `nethawk/flows.py` | Conversations and which hosts are inside |
+| `nethawk/detect.py` | The detectors and their limits |
+| `nethawk/correlate.py`, `analyzer.py` | Incidents, timelines and the risk of each host |
+| `nethawk/report.py`, `serve.py` | Text, JSON and HTML output, and the local page |
+| `docs/` | The demo, with the engine written again in JavaScript |
+| `examples/` | The sample capture and the script that makes it |
+| `tests/` | Tests on packets built by hand: `python -m unittest discover -s tests` |
 
-Detection thresholds are meant to be tuned to your environment. Raise `--beacon-min-conns` or `--scan-min-ports` on a busy network, raise `--exfil-min-bytes` where large transfers are normal, and pass an indicator list with `--iocs` to promote the things you already care about. Every threshold has a sensible default so the tool is useful before you tune anything.
+## Limits
 
-## Responsible use
+- It only reads captures. It never sends, injects or changes traffic, and it does not capture live.
+- It sees what the packets show. It cannot look inside TLS, and a finding is a lead to check, not proof.
+- The five samples in the demo are made up: every host, domain and organization in them is fictional, and their results only show how the tool works. A capture you open yourself is read for real.
 
-NetHawk only reads captures. It does not send, inject, or modify traffic. Analyze only captures you are authorized to inspect, such as traffic from your own network or evidence handed to you for an investigation. Used that way, it is a blue team tool for understanding what already happened.
+Use it only on captures of systems you own or have written permission to test, or on evidence handed to you for an investigation.
 
-## Exit codes
+What comes next is in [ROADMAP.md](ROADMAP.md), what changed is in [CHANGELOG.md](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a detector.
 
-* `0` the capture was analyzed.
-* `2` the file was missing or could not be read as a capture.
+<!-- about -->
+## The author and the book
 
-## Project layout
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-```
-nethawk/
-├── nethawk/
-│   ├── cli.py         # command line interface
-│   ├── analyzer.py    # the pipeline and risk scoring
-│   ├── pcap.py        # pcap and pcapng reader
-│   ├── decode.py      # link, network, and transport decoders
-│   ├── apps.py        # DNS, TLS server name, and HTTP parsing
-│   ├── flows.py       # flow aggregation and host classification
-│   ├── detect.py      # the detection engine
-│   ├── correlate.py   # incidents and timelines
-│   ├── report.py      # text, json, and HTML output
-│   ├── serve.py       # the built in web GUI and JSON API
-│   └── models.py      # data models
-├── tests/             # unit tests with crafted packet fixtures
-├── examples/          # a reproducible sample capture generator
-└── docs/              # the GitHub Pages demo
-    ├── index.html     # the demo page with the sign in gate
-    └── app/           # engine.js is the browser port, plus ui.js and styles
-```
+NetHawk is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-## Roadmap
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a detector is added, or tuned after a run on real traffic, the chapters’ account of what an attack looks like on the network is checked against it. It adds:
 
-See [ROADMAP.md](ROADMAP.md) for what is planned, including live capture, more detectors, and reading Suricata and Zeek telemetry.
+- What an attack looks like in the traffic, from a call home every minute to a large upload (chapter 8, Network and Cloud Security, Residency and Sovereignty)
+- Five sample captures to practise hunting on, each sign tied to its ATT&CK technique (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- An incident timeline built from packets alone, with the evidence behind it (chapter 19, Security Operations, Threat Intelligence and Incident Response)
 
-## Contributing
+The [About page](https://siteq8.github.io/NetHawk/about/) shows where each of these lands in the book.
 
-Issues and pull requests are welcome. New detectors, better correlation, and more tests are all valuable. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+NetHawk أداة لمحلل الأمن تقرأ ملف الحزم الملتقطة من الشبكة (pcap) وتعيد ترتيب الهجوم كما وقع: أي جهاز بدأه، وماذا فعل، ومتى.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+حين يضاف إلى الأداة كاشف جديد أو تعدل حدوده بعد تجربته على حركة حقيقية، يراجع عليه وصف علامات الهجوم في فصل الشبكات.
+
+- علامات الهجوم كما تظهر في حركة الشبكة، من اتصال يتكرر كل دقيقة إلى رفع كبير نحو الخارج (الفصل 7، أمن الشبكات)
+- خمسة ملفات جاهزة للتدريب على صيد التهديدات، كل علامة فيها مربوطة بتقنيتها في ATT&CK (الفصل 14، مراقبة الأمن والعمليات الأمنية)
+- خط زمني لحادثة يبنى من الحزم وحدها ومعه الدليل الذي قام عليه (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
+
+في [صفحة عن الأداة](https://siteq8.github.io/NetHawk/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
+
+</div>
+<!-- /about -->
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Free to use, change, and share.
-
-<div align="center">
-
-Built by [SiteQ8](https://github.com/SiteQ8). We build open source tools, agents, and technology.
-
-If NetHawk helps you find something in a capture, a star is welcome.
-
-</div>
+MIT, see [LICENSE](LICENSE).

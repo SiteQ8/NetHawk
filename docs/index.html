@@ -2,79 +2,120 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NetHawk &middot; threat hunting in your browser</title>
-<meta name="description" content="NetHawk reconstructs attacks from a packet capture. This demo runs entirely in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%85%3C/text%3E%3C/svg%3E">
-<style>html,body{background:#0d0e14;margin:0}.hidden{display:none!important}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetHawk: an attack rebuilt from a packet capture</title>
+<meta name="description" content="NetHawk reads a packet capture and rebuilds the attack in it, host by host and in order. The demo runs in your browser and uploads nothing.">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <link rel="stylesheet" href="app/styles.css">
+<link rel="stylesheet" href="about/guide.css">
+<meta property="og:image" content="https://siteq8.github.io/NetHawk/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
 
-<!-- login gate (demo only) -->
-<div id="login" class="login">
-  <div class="login-card">
-    <div class="logo"><span style="font-size:24px">&#129413;</span><h1>NetHawk</h1></div>
-    <p class="sub">See an attack reconstructed from a packet capture, right in your browser.</p>
-    <form id="login-form" autocomplete="off">
-      <div class="field">
-        <label for="username">Username</label>
-        <input id="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="demo">
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input id="password" type="password" value="nethawk">
-      </div>
-      <button type="submit">Enter the demo</button>
-      <div id="login-err" class="login-err"></div>
-    </form>
-    <div class="hint">
-      Already filled in, just press <b>Enter the demo</b>. Everything runs in your browser and nothing you open is uploaded. The sign in is a friendly gate for the public demo, not a security control.
-    </div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt="">NetHawk <small id="ver"></small></a>
+    <nav class="links" aria-label="Site">
+      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+      <a class="link" href="https://github.com/SiteQ8/NetHawk">Code on GitHub</a>
+      <button type="button" class="link hidden" id="signout">Sign out</button>
+    </nav>
   </div>
-</div>
+</header>
 
-<!-- app -->
-<div id="app" class="wrap hidden">
-  <div class="topbar">
-    <div class="brand"><span style="font-size:20px">&#129413;</span><h1>NetHawk</h1><span class="v" id="ver">demo</span></div>
-    <div class="spacer"></div>
-    <div id="exports" class="hidden">
-      <button class="btn ghost" id="again">Analyze another</button>
-      <button class="btn" id="copylink" style="display:none">Copy link</button>
-      <button class="btn" id="dl-json">Download JSON</button>
-      <button class="btn" id="dl-ioc">Export indicators</button>
-      <button class="btn" id="dl-html">Download HTML report</button>
+<main id="main" class="wrap">
+
+  <!-- the door of the public demo; it protects nothing -->
+  <section id="login" class="gate">
+    <div>
+      <h1>Rebuild an attack from a packet capture</h1>
+      <p class="lead">NetHawk reads a capture, groups the traffic by host, and writes out what each suspicious host did and when.</p>
+      <form id="login-form" autocomplete="off">
+        <label class="field" for="username">Username
+          <input id="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="demo">
+        </label>
+        <label class="field" for="password">Password
+          <input id="password" type="password" value="nethawk">
+        </label>
+        <button type="submit" class="btn first">Enter the demo</button>
+        <p id="login-err" class="err" role="alert"></p>
+      </form>
+      <p class="hint">The account is already filled in. It only opens the public demo and is not a security control. Everything runs in your browser and no capture is uploaded.</p>
     </div>
-    <button class="btn ghost" id="signout">Sign out</button>
-  </div>
+    <img class="screen" src="about/shot-en.webp" width="1200" height="750" alt="A sample capture in NetHawk: the hosts by risk on the left, and on the right the attack laid out in time above a written account of it">
+  </section>
 
-  <div id="intro">
-    <p class="tag-line">NetHawk reconstructs attacks from a packet capture. Pick a scenario to see it work, or drop your own capture. Everything runs in your browser and nothing you open is uploaded.</p>
-    <div class="samples">
-      <div class="samples-label">See it in action &middot; start here</div>
-      <div class="row">
-        <button class="btn samp primary" data-scenario="incident">Reconstruct an intrusion</button>
-        <button class="btn samp" data-scenario="dns_tunnel">DNS tunneling</button>
-        <button class="btn samp" data-scenario="cleartext">Cleartext credentials</button>
-        <button class="btn samp" data-scenario="scan">Port scan</button>
-        <button class="btn samp" data-scenario="clean">Clean traffic</button>
+  <div id="app" class="hidden">
+    <section id="intro" class="pick">
+      <header>
+        <h1>Choose a capture</h1>
+        <p>Start with one of the five samples, or open a capture of your own. It is read here in the browser and goes nowhere else.</p>
+      </header>
+      <div class="samples">
+        <button type="button" class="samp" data-scenario="incident"><b>An intrusion</b><span>One host calls home every minute and then sends 12 MB out, while another tries the ports of a server.</span></button>
+        <button type="button" class="samp" data-scenario="dns_tunnel"><b>DNS tunneling</b><span>Data carried out inside the lookups for one domain.</span></button>
+        <button type="button" class="samp" data-scenario="cleartext"><b>Clear text credentials</b><span>A password sent over HTTP and a Telnet session, both readable by anyone on the path.</span></button>
+        <button type="button" class="samp" data-scenario="scan"><b>A port scan</b><span>One host trying port after port on another, with hardly an answer.</span></button>
+        <button type="button" class="samp" data-scenario="clean"><b>Clean traffic</b><span>Ordinary traffic, to see what the tool says when there is nothing to find.</span></button>
+      </div>
+      <button type="button" class="drop" id="drop"><b>Open your own capture</b><span>Drop a .pcap or .pcapng file here, or press to choose one</span></button>
+      <p id="err" class="err" role="alert"></p>
+      <input id="file" type="file" accept=".pcap,.pcapng,.cap" hidden>
+    </section>
+
+    <div id="exports" class="tools hidden">
+      <div><button type="button" class="btn" id="again">Open another capture</button></div>
+      <div>
+        <button type="button" class="btn" id="copylink" style="display:none">Copy link</button>
+        <button type="button" class="btn" id="dl-json">Save JSON</button>
+        <button type="button" class="btn" id="dl-ioc">Save indicators</button>
+        <button type="button" class="btn" id="dl-html">Save report</button>
       </div>
     </div>
-    <div class="drop" id="drop">
-      <div class="big">Or drop your own .pcap or .pcapng</div>
-      <div class="small">click to choose a file</div>
-    </div>
-    <div id="err" class="err"></div>
-    <input id="file" type="file" accept=".pcap,.pcapng,.cap" style="display:none">
-  </div>
 
-  <div id="spin" class="spin hidden">analyzing...</div>
-  <div id="dash"></div>
-</div>
+    <p id="spin" class="spin hidden" role="status">Reading the capture...</p>
+    <div id="dash"></div>
+  </div>
+</main>
 
 <script src="app/engine.js"></script>
 <script src="app/ui.js"></script>
-<script>document.getElementById('ver').textContent=(window.NetHawkEngine&&window.NetHawkEngine.VERSION)||'demo';</script>
+<script>document.getElementById('ver').textContent = (window.NetHawkEngine && window.NetHawkEngine.VERSION) || '';</script>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">NetHawk عمل مستقل لعلي العنزي، تقرأ الملف في متصفحك ولا ترفعه ولا ترسل شيئا إلى الشبكة، ولا تستخدم إلا على حركة أنظمة تملكها أو معك إذن مكتوب بفحصها، ونتائجها علامات تحتاج إلى تحقق وليست حكما نهائيا.</span><span data-l="en" lang="en" dir="ltr">NetHawk is independent work by Ali AlEnezi. It reads the capture in your browser, uploads nothing and sends nothing to the network. Use it only on traffic of systems you own or have written permission to test. Its findings are leads to verify, not proof.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at=".facts" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما في الملف</span><span data-l="en" lang="en" dir="ltr">What the capture holds</span></h2><p><span data-l="ar" lang="ar" dir="rtl">عدد الحزم والمحادثات والأجهزة، ومدة الالتقاط، وعدد النتائج بحسب خطورتها.</span><span data-l="en" lang="en" dir="ltr">Packets, conversations, hosts and time covered, and how many findings there are at each level.</span></p></div>
+      <div class="sq-step" data-at=".hosts" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأجهزة بحسب خطرها</span><span data-l="en" lang="en" dir="ltr">Hosts by risk</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اضغط أي جهاز فتقتصر العروض كلها على ما يخصه.</span><span data-l="en" lang="en" dir="ltr">Press a host and every view keeps only what concerns it.</span></p></div>
+      <div class="sq-step" data-at="#dash .nav" hidden><h2><span data-l="ar" lang="ar" dir="rtl">خمسة عروض للملف نفسه</span><span data-l="en" lang="en" dir="ltr">Five views of one capture</span></h2><p><span data-l="ar" lang="ar" dir="rtl">الحوادث ثم النتائج ثم المحادثات ثم خريطة الشبكة ثم حجم الحركة، وتنتقل بينها بالأرقام من 1 إلى 5.</span><span data-l="en" lang="en" dir="ltr">Incidents, findings, conversations, the network map and the traffic. The keys 1 to 5 move between them.</span></p></div>
+      <div class="sq-step" data-at="#p-inc .chart" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الهجوم على خط الزمن</span><span data-l="en" lang="en" dir="ltr">The attack in time</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل جهاز خط، وكل نقطة عليه حدث في وقته.</span><span data-l="en" lang="en" dir="ltr">Each line is a host and each point on it is something it did, at the time it did it.</span></p></div>
+      <div class="sq-step" data-at="#p-inc .inc" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الحادثة ودليلها</span><span data-l="en" lang="en" dir="ltr">The incident and its evidence</span></h2><p><span data-l="ar" lang="ar" dir="rtl">شرح ما جرى ودرجة الثقة فيه، ويفتح زر Show evidence النتائج والمحادثات التي بني عليها.</span><span data-l="en" lang="en" dir="ltr">What happened and how sure the tool is. Show evidence opens the findings and conversations it rests on.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="nethawk-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>
