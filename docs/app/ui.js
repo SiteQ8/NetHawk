@@ -34,9 +34,9 @@
   function fmtBytes(n) { n = Number(n) || 0; var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return (i === 0 ? n : n.toFixed(1)) + " " + u[i]; }
   function fmtDur(s) { s = Math.floor(Number(s) || 0); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + "h " + m + "m" : (m ? m + "m " + x + "s" : x + "s"); }
   function clock(ts) { if (!ts) return "--:--:--"; return new Date(ts * 1000).toISOString().substr(11, 8); }
-  var SEV = { critical: "var(--crit)", high: "var(--red)", medium: "var(--yellow)", low: "var(--teal)", info: "var(--dim)" };
-  function scoreColor(v) { return v >= 70 ? "var(--crit)" : v >= 40 ? "var(--yellow)" : "var(--teal)"; }
-  function confColor(v) { return v >= 70 ? "var(--crit)" : v >= 45 ? "var(--yellow)" : "var(--teal)"; }
+  var SEV = { critical: "var(--critical)", high: "var(--high)", medium: "var(--medium)", low: "var(--low)", info: "var(--dim)" };
+  function scoreColor(v) { return v >= 70 ? "var(--critical)" : v >= 40 ? "var(--accent)" : "var(--low)"; }
+  function confColor(v) { return v >= 70 ? "var(--critical)" : v >= 45 ? "var(--accent)" : "var(--low)"; }
   var TACTIC_ORDER = ["Discovery", "Credential Access", "Command and Control", "Exfiltration"];
   var TECH_TACTIC = {
     "T1046": "Discovery", "T1040": "Credential Access", "T1552": "Credential Access",
@@ -44,10 +44,9 @@
     "T1071.004": "Command and Control", "T1568.002": "Command and Control",
     "T1572": "Command and Control", "T1048": "Exfiltration"
   };
-  var LANE_COLORS = ["var(--crit)", "var(--violet)", "var(--teal)", "var(--yellow)", "var(--green)"];
 
   // ---------- login ----------
-  function showApp() { $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); }
+  function showApp() { $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#signout").classList.remove("hidden"); }
   function signIn(u, p) {
     if (u === DEMO_USER && p === DEMO_PASS) {
       try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
@@ -55,7 +54,7 @@
       showApp(); applyHash();
       return true;
     }
-    $("#login-err").textContent = "Incorrect username or password.";
+    $("#login-err").textContent = "That is not the demo account: the name is demo and the password is nethawk.";
     return false;
   }
   function signOut() {
@@ -67,7 +66,7 @@
     $("#exports").classList.add("hidden");
     $("#app").classList.add("hidden");
     $("#login").classList.remove("hidden");
-    $("#password").value = "";
+    $("#signout").classList.add("hidden");
   }
 
   // ---------- analysis ----------
@@ -76,7 +75,7 @@
     currentScenario = null;
     $("#intro").classList.add("hidden");
     var big = buf.byteLength > 75 * 1024 * 1024;
-    $("#spin").textContent = big ? "analyzing a large capture, this can take a moment (the command line tool is faster for files this size)..." : "analyzing...";
+    $("#spin").textContent = big ? "Reading a large capture, this can take a moment. The command line tool is faster for files of this size." : "Reading the capture...";
     $("#spin").classList.remove("hidden");
     // Defer so the spinner paints before the parse runs.
     setTimeout(function () {
@@ -132,19 +131,29 @@
   var DATA_NAME = "capture.pcap";
 
   // ---------- render ----------
-  function card(n, l) { return '<div class="card"><div class="n">' + esc(n) + '</div><div class="l">' + esc(l) + "</div></div>"; }
+  // This part is the same in docs/app/ui.js and in nethawk/serve.py: change both.
+  var KIND = {
+    port_scan: "Port scan", external_fanout: "Fan out", dns_tunnel: "DNS tunnel", dga: "Failed lookups", beacon: "Beacon",
+    exfil: "Large upload", cleartext_creds: "Clear text credentials", cleartext_protocol: "Clear text service",
+    long_connection: "Long connection", rare_user_agent: "Automation agent", ioc: "Known indicator"
+  };
+  function kind(c) { return KIND[c] || cap(String(c).replace(/_/g, " ")); }
+  function cap(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function sev(s) { return '<span class="sev" style="color:' + (SEV[s] || "var(--dim)") + '">' + esc(cap(s)) + "</span>"; }
+  function fact(name, value) { return "<div><dt>" + esc(name) + "</dt><dd>" + value + "</dd></div>"; }
+  function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
 
   function setFocus(h) {
     focusHost = (focusHost === h) ? null : h;
     var bar = $("#focusbar");
     if (bar) {
       if (focusHost) {
-        bar.innerHTML = 'Focused on <b class="mono">' + esc(focusHost) + '</b> <button class="chip" id="clearfocus">show all</button>';
+        bar.innerHTML = '<span>Showing only <b class="mono">' + esc(focusHost) + '</b></span> <button type="button" class="link" id="clearfocus">Show all hosts</button>';
         bar.classList.remove("hidden");
         $("#clearfocus").onclick = function () { setFocus(focusHost); };
       } else { bar.classList.add("hidden"); bar.innerHTML = ""; }
     }
-    Array.prototype.forEach.call(document.querySelectorAll("#dash tr[data-host]"), function (tr) {
+    each("#dash tr[data-host]", function (tr) {
       if (tr.getAttribute("data-host") === focusHost) tr.classList.add("on"); else tr.classList.remove("on");
     });
     renderFindings(); renderFlows(); renderNetwork(); updateHash();
@@ -165,60 +174,54 @@
 
   function render(data) {
     DATA = data; focusHost = null;
-    var sc = {}; (data.findings || []).forEach(function (f) { sc[f.severity] = (sc[f.severity] || 0) + 1; });
-    var top = "none"; ["critical", "high", "medium", "low"].forEach(function (s) { if (top === "none" && sc[s]) top = s; });
-    var started = data.first_ts ? new Date(data.first_ts * 1000).toISOString().replace("T", " ").substr(0, 19) + " UTC" : "unknown";
+    var count = {}; (data.findings || []).forEach(function (f) { count[f.severity] = (count[f.severity] || 0) + 1; });
+    var started = data.first_ts ? new Date(data.first_ts * 1000).toISOString().replace("T", " ").substr(0, 19) + " UTC" : "at an unknown time";
 
-    var html = "";
-    if (currentScenario) html += '<p class="demo-note"><b>Demo data:</b> the results shown here come from a bundled sample capture and only show how the tool works. Every host, domain and organisation in it is fictional.</p>';
-    html += '<p class="tag-line">' + esc(DATA_NAME) + " &middot; started " + esc(started) + "</p>";
+    var html = '<div class="cap"><h1>' + esc(DATA_NAME) + "</h1><p>Capture started " + esc(started) + "</p></div>";
+    if (currentScenario) html += '<p class="demo-note"><b>Demo data:</b> these results come from a sample capture and only show how the tool works. Every host, domain and organization in it is fictional.</p>';
     html += '<div id="focusbar" class="focusbar hidden"></div>';
-    html += '<div class="cards">';
-    html += card(data.packet_count, "packets");
-    html += card((data.flows || []).length, "flows");
-    html += card(fmtDur(data.duration), "duration");
-    html += card((data.hosts_internal || []).length + " / " + (data.hosts_external || []).length, "hosts in / out");
-    html += card((data.incidents || []).length, "incidents");
-    html += '<div class="card"><div class="n" style="color:' + (SEV[top] || "var(--dim)") + '">' + esc(top) + '</div><div class="l">highest severity</div></div>';
-    html += "</div>";
 
-    // severity summary
-    var order = ["critical", "high", "medium", "low", "info"];
-    html += '<div class="sevbar">';
-    order.forEach(function (s) { if (sc[s]) html += '<span class="sevchip" style="color:' + SEV[s] + ';border-color:' + SEV[s] + '">' + sc[s] + " " + s + "</span>"; });
-    if (!(data.findings || []).length) html += '<span class="sevchip" style="color:var(--green);border-color:var(--green)">no findings</span>';
-    html += "</div>";
+    html += '<div class="result"><div class="side"><dl class="facts">';
+    html += fact("Packets", Number(data.packet_count || 0).toLocaleString("en"));
+    html += fact("Flows", (data.flows || []).length);
+    html += fact("Duration", esc(fmtDur(data.duration)));
+    html += fact("Hosts inside", (data.hosts_internal || []).length);
+    html += fact("Hosts outside", (data.hosts_external || []).length);
+    html += fact("Incidents", (data.incidents || []).length);
+    var levels = ["critical", "high", "medium", "low", "info"].filter(function (s) { return count[s]; });
+    html += fact("Findings", levels.length ? levels.map(function (s) { return '<span style="color:' + SEV[s] + '">' + count[s] + " " + s + "</span>"; }).join("") : '<span style="color:var(--good)">None</span>');
+    html += "</dl>";
 
-    // host risk
     var hs = data.host_scores || {}; var keys = Object.keys(hs).sort(function (a, b) { return hs[b] - hs[a]; });
     if (keys.length) {
-      html += "<h2>Host risk</h2><table><tr><th>host</th><th>score</th><th></th></tr>";
-      keys.forEach(function (k) { var v = hs[k]; html += '<tr data-host="' + esc(k) + '" class="clickrow"><td class="mono">' + esc(k) + "</td><td>" + v + '</td><td><div class="bar"><span style="width:' + Math.min(100, v) + "%;background:" + scoreColor(v) + '"></span></div></td></tr>'; });
-      html += "</table>";
+      html += '<section class="hosts"><h2>Hosts by risk</h2><table>';
+      keys.forEach(function (k) {
+        var v = hs[k];
+        html += '<tr data-host="' + esc(k) + '" class="clickrow"><td class="mono">' + esc(k) + '<div class="bar"><span style="width:' + Math.min(100, v) + "%;background:" + scoreColor(v) + '"></span></div></td><td>' + v + "</td></tr>";
+      });
+      html += "</table></section>";
     }
+    html += "</div><div>";
 
     html += '<div class="nav">'
-      + '<button data-tab="inc" class="active">Incidents</button>'
-      + '<button data-tab="find">Findings</button>'
-      + '<button data-tab="flow">Flows</button>'
-      + '<button data-tab="net">Network</button>'
-      + '<button data-tab="traf">Traffic</button></div>';
-    html += '<div class="keyhint muted">Keys: <b>1</b> to <b>5</b> tabs &middot; <b>&uarr;</b> <b>&darr;</b> hosts &middot; <b>esc</b> clear focus</div>';
+      + '<button type="button" data-tab="inc" class="active">Incidents</button>'
+      + '<button type="button" data-tab="find">Findings</button>'
+      + '<button type="button" data-tab="flow">Flows</button>'
+      + '<button type="button" data-tab="net">Network</button>'
+      + '<button type="button" data-tab="traf">Traffic</button></div>';
+    html += '<p class="keyhint muted"><kbd>1</kbd> to <kbd>5</kbd> change the view, <kbd>&uarr;</kbd> <kbd>&darr;</kbd> step through the hosts, <kbd>Esc</kbd> shows them all again</p>';
     html += '<div id="p-inc" class="panel active"></div>';
     html += '<div id="p-find" class="panel"></div>';
     html += '<div id="p-flow" class="panel"></div>';
     html += '<div id="p-net" class="panel"></div>';
     html += '<div id="p-traf" class="panel"></div>';
-    html += '<p class="foot">Analyzed in your browser by NetHawk ' + esc(data.version || "") + ". Nothing was uploaded. Analyze only captures you are authorized to inspect.</p>";
+    html += "</div></div>";
+    html += '<p class="foot">Read by NetHawk ' + esc(data.version || "") + " on this machine. Nothing was uploaded. Use it only on captures from systems you own or have written permission to test.</p>";
 
     $("#dash").innerHTML = html;
     currentTab = "inc";
-    Array.prototype.forEach.call(document.querySelectorAll(".nav button"), function (b) {
-      b.onclick = function () { switchTab(b.getAttribute("data-tab")); };
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("#dash tr[data-host]"), function (tr) {
-      tr.onclick = function () { setFocus(tr.getAttribute("data-host")); };
-    });
+    each(".nav button", function (b) { b.onclick = function () { switchTab(b.getAttribute("data-tab")); }; });
+    each("#dash tr[data-host]", function (tr) { tr.onclick = function () { setFocus(tr.getAttribute("data-host")); }; });
     renderIncidents(); renderFindings(); renderFlows(); renderNetwork(); renderTraffic();
   }
 
@@ -231,35 +234,32 @@
     var firstByHost = {};
     events.forEach(function (e) { if (firstByHost[e.host] == null || e.ts < firstByHost[e.host]) firstByHost[e.host] = e.ts; });
     var hosts = Object.keys(firstByHost).sort(function (a, b) { return firstByHost[a] - firstByHost[b]; });
-    var colorByHost = {}; hosts.forEach(function (h, i) { colorByHost[h] = LANE_COLORS[i % LANE_COLORS.length]; });
-    var W = 700, padL = 96, padR = 20, top = 22, laneH = 44, H = top + hosts.length * laneH + 34, span = last - first;
+    var W = 840, padL = 150, padR = 36, top = 20, laneH = 46, H = top + hosts.length * laneH + 38, span = last - first;
     function x(ts) { return span > 0 ? padL + (ts - first) / span * (W - padL - padR) : padL; }
     var svg = "";
     hosts.forEach(function (h, i) {
       var y = top + i * laneH + laneH / 2;
       svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>';
-      svg += '<text x="4" y="' + (y + 4) + '" font-size="11" fill="' + colorByHost[h] + '">' + esc(shortHost(h)) + "</text>";
+      svg += '<text x="20" y="' + (y + 5) + '" font-size="14" fill="var(--text)">' + esc(h.length > 15 ? shortHost(h) : h) + "</text>";
       var evs = events.filter(function (e) { return e.host === h; }).sort(function (a, b) { return a.ts - b.ts; });
-      for (var j = 1; j < evs.length; j++) svg += '<line x1="' + x(evs[j - 1].ts).toFixed(1) + '" y1="' + y + '" x2="' + x(evs[j].ts).toFixed(1) + '" y2="' + y + '" stroke="' + colorByHost[h] + '" stroke-opacity="0.35" stroke-width="2"/>';
-      evs.forEach(function (e) { svg += '<circle cx="' + x(e.ts).toFixed(1) + '" cy="' + y + '" r="5" fill="' + colorByHost[h] + '"><title>' + clock(e.ts) + "  " + esc(e.text) + "</title></circle>"; });
+      for (var j = 1; j < evs.length; j++) svg += '<line x1="' + x(evs[j - 1].ts).toFixed(1) + '" y1="' + y + '" x2="' + x(evs[j].ts).toFixed(1) + '" y2="' + y + '" stroke="var(--accent)" stroke-width="2"/>';
+      evs.forEach(function (e) { svg += '<circle cx="' + x(e.ts).toFixed(1) + '" cy="' + y + '" r="6" fill="var(--accent)"><title>' + clock(e.ts) + "  " + esc(e.text) + "</title></circle>"; });
     });
-    var ay = H - 14;
     [0, 0.5, 1].forEach(function (f) {
-      var ts = first + span * f, xx = x(ts), anchor = f === 0 ? "start" : f === 1 ? "end" : "middle";
-      svg += '<text x="' + xx.toFixed(1) + '" y="' + ay + '" font-size="10" fill="var(--dim)" text-anchor="' + anchor + '">' + clock(ts) + "</text>";
+      var ts = first + span * f, anchor = f === 0 ? "start" : f === 1 ? "end" : "middle";
+      svg += '<text x="' + (x(ts) + (f === 0 ? -6 : f === 1 ? 6 : 0)).toFixed(1) + '" y="' + (H - 16) + '" font-size="13" fill="var(--dim)" text-anchor="' + anchor + '">' + clock(ts) + "</text>";
     });
-    return '<h2>Attack timeline</h2><div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" class="swim" preserveAspectRatio="xMidYMid meet">' + svg + "</svg></div>";
+    return '<h2>The attack in time</h2><div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Events of each host in time">' + svg + "</svg></div>";
   }
 
   function incidentEvidence(inc) {
     var h = '<div class="evidence hidden">';
     if (inc.findings && inc.findings.length) {
-      h += '<div class="ev-h">Findings behind this incident</div>';
+      h += "<h4>Findings behind this incident</h4>";
       inc.findings.forEach(function (f) {
         var att = (f.mitre || []).map(function (m) { return m.id; }).join(" ");
-        h += '<div class="ev-f"><span class="sev" style="color:' + (SEV[f.severity] || "var(--dim)") + '">' + esc(f.severity) + "</span> "
-          + "<b>" + esc(f.category) + "</b> " + (att ? '<span class="mono muted">' + esc(att) + "</span> " : "")
-          + '<span class="muted">' + esc(f.detail) + "</span></div>";
+        h += '<p class="ev-f">' + sev(f.severity) + ", " + esc(kind(f.category).toLowerCase().replace("dns", "DNS")) + (att ? ' <span class="muted">(' + esc(att) + ")</span>" : "")
+          + '. <span class="muted">' + esc(f.detail) + "</span></p>";
       });
     }
     var indSet = {}; (inc.indicators || []).forEach(function (x) { indSet[x] = 1; });
@@ -267,7 +267,7 @@
     if (!flows.length) flows = (DATA.flows || []).filter(function (fl) { return fl.src === inc.host; });
     flows = flows.slice(0, 12);
     if (flows.length) {
-      h += '<div class="ev-h">Key flows</div><table><tr><th>start</th><th>destination</th><th>port</th><th>out</th><th>in</th><th>name</th></tr>';
+      h += "<h4>The flows it rests on</h4><table><tr><th>Start</th><th>Destination</th><th>Port</th><th>Out</th><th>In</th><th>Name</th></tr>";
       flows.forEach(function (fl) {
         var name = fl.sni || fl.http_host || "";
         h += '<tr><td class="mono">' + clock(fl.first_ts) + '</td><td class="mono">' + esc(fl.dst) + '</td><td class="mono">' + fl.dst_port + '</td><td class="mono">' + fmtBytes(fl.bytes_out) + '</td><td class="mono">' + fmtBytes(fl.bytes_in) + '</td><td class="muted">' + esc(name) + "</td></tr>";
@@ -279,24 +279,24 @@
 
   function renderIncidents() {
     var el = $("#p-inc"); var inc = DATA.incidents || [];
-    if (!inc.length) { el.innerHTML = '<p class="muted">No incidents reconstructed.</p>'; return; }
+    if (!inc.length) { el.innerHTML = '<p class="muted">No incident in this capture. The other views still show what it holds.</p>'; return; }
     var h = attackTimeline(inc);
     inc.forEach(function (i) {
-      h += '<div class="inc"><div class="top"><div><span class="host mono" data-host="' + esc(i.host) + '">' + esc(i.host) + '</span> <span>&middot; ' + esc(i.hypothesis) + "</span></div>"
-        + '<span class="pill" style="background:' + confColor(i.confidence) + '">confidence ' + i.confidence + "%</span></div>";
-      if (i.summary) h += '<p class="summary">' + esc(i.summary) + "</p>";
-      if (i.timeline && i.timeline.length) { h += '<ul class="tl">'; i.timeline.forEach(function (e) { h += '<li><span class="t">' + clock(e.ts) + "</span>" + esc(e.text) + "</li>"; }); h += "</ul>"; }
-      h += '<button class="ev-toggle chip">show evidence</button>';
+      h += '<article class="inc"><div class="head"><h3><span class="host mono" data-host="' + esc(i.host) + '">' + esc(i.host) + "</span></h3>"
+        + '<span class="sure" style="color:' + confColor(i.confidence) + '">Confidence ' + i.confidence + '%</span></div><p class="about">' + esc(i.hypothesis) + "</p>";
+      // the summary opens with the host, the hypothesis and the confidence, which stand right above it
+      var words = String(i.summary || "").replace(/^.*?\(confidence \d+%\)\.\s*/, "");
+      if (words) h += '<p class="summary">' + esc(words) + "</p>";
+      if (i.timeline && i.timeline.length) { h += '<ul class="tl">'; i.timeline.forEach(function (e) { h += '<li><span class="t">' + clock(e.ts) + "</span><span>" + esc(e.text) + "</span></li>"; }); h += "</ul>"; }
+      h += '<button type="button" class="btn ev-toggle" aria-expanded="false">Show evidence</button>';
       h += incidentEvidence(i);
-      h += "</div>";
+      h += "</article>";
     });
     el.innerHTML = h;
-    Array.prototype.forEach.call(el.querySelectorAll(".host[data-host]"), function (s) {
-      s.style.cursor = "pointer"; s.onclick = function () { setFocus(s.getAttribute("data-host")); };
-    });
-    Array.prototype.forEach.call(el.querySelectorAll(".ev-toggle"), function (btn) {
-      btn.onclick = function () { var ev = btn.nextElementSibling; var hidden = ev.classList.toggle("hidden"); btn.textContent = hidden ? "show evidence" : "hide evidence"; };
-    });
+    each(".host[data-host]", function (s) { s.onclick = function () { setFocus(s.getAttribute("data-host")); }; }, el);
+    each(".ev-toggle", function (btn) {
+      btn.onclick = function () { var hidden = btn.nextElementSibling.classList.toggle("hidden"); btn.textContent = hidden ? "Show evidence" : "Hide evidence"; btn.setAttribute("aria-expanded", String(!hidden)); };
+    }, el);
   }
 
   function techniquesObserved() {
@@ -311,46 +311,41 @@
     techs.forEach(function (m) { var t = TECH_TACTIC[m.id] || "Other"; (byTactic[t] = byTactic[t] || []).push(m); });
     var order = TACTIC_ORDER.filter(function (t) { return byTactic[t]; });
     Object.keys(byTactic).forEach(function (t) { if (order.indexOf(t) < 0) order.push(t); });
-    var h = '<div class="matrix">';
+    var h = '<h2>Techniques seen, by ATT&amp;CK tactic</h2><div class="matrix">';
     order.forEach(function (t) {
-      h += '<div class="col"><div class="col-h">' + esc(t) + "</div>";
-      byTactic[t].forEach(function (m) { h += '<span class="t"><b>' + esc(m.id) + "</b> " + esc(m.name) + "</span>"; });
-      h += "</div>";
+      h += "<section><h3>" + esc(t) + "</h3>";
+      byTactic[t].forEach(function (m) { h += "<p><b>" + esc(m.id) + "</b> " + esc(m.name) + "</p>"; });
+      h += "</section>";
     });
     return h + "</div>";
   }
 
   function renderFindings() {
     var el = $("#p-find");
-    var th = attckMatrix();
-    var chips = ["all", "critical", "high", "medium", "low"];
-    var c = '<div class="controls">';
-    chips.forEach(function (s) { c += '<button class="chip' + (findSev === s ? " on" : "") + '" data-sev="' + s + '">' + s + "</button>"; });
-    c += '<input type="text" id="fq" placeholder="search findings" value="' + esc(findQ) + '"></div>';
+    var c = '<h2>Findings</h2><div class="controls"><div class="pickers">';
+    ["all", "critical", "high", "medium", "low"].forEach(function (s) { c += '<button type="button" class="' + (findSev === s ? "on" : "") + '" data-sev="' + s + '">' + cap(s) + "</button>"; });
+    c += '</div><input type="text" id="fq" placeholder="Search the findings" aria-label="Search the findings" value="' + esc(findQ) + '"></div>';
     var rows = (DATA.findings || []).filter(function (f) {
       if (focusHost && f.src !== focusHost && f.dst !== focusHost) return false;
       if (findSev !== "all" && f.severity !== findSev) return false;
       if (findQ) { var s = (f.category + " " + f.src + " " + f.dst + " " + f.title + " " + f.detail).toLowerCase(); if (s.indexOf(findQ.toLowerCase()) < 0) return false; }
       return true;
     });
-    var t = "<table><tr><th>severity</th><th>type</th><th>source</th><th>target</th><th>att&amp;ck</th><th>detail</th></tr>";
-    if (!rows.length) t += '<tr><td colspan="6" class="muted">No matching findings.</td></tr>';
+    var t = "<table><tr><th>Severity</th><th>Kind</th><th>Source</th><th>Target</th><th>ATT&amp;CK</th><th>Detail</th></tr>";
+    if (!rows.length) t += '<tr><td colspan="6" class="muted">No finding matches.</td></tr>';
     rows.forEach(function (f) {
       var att = (f.mitre || []).map(function (m) { return m.id; }).join(" ");
-      t += '<tr><td><span class="sev" style="color:' + (SEV[f.severity] || "var(--dim)") + '">' + esc(f.severity) + "</span></td>"
-        + "<td>" + esc(f.category) + '</td><td class="mono">' + esc(f.src) + '</td><td class="mono">' + esc(f.dst || "") + "</td>"
-        + '<td class="muted mono">' + esc(att) + "</td>"
-        + '<td class="muted">' + esc(f.detail) + "</td></tr>";
+      t += "<tr><td>" + sev(f.severity) + '</td><td class="kind">' + esc(kind(f.category)) + '</td><td class="mono">' + esc(f.src) + '</td><td class="mono">' + esc(f.dst || "") + "</td>"
+        + '<td class="muted mono">' + esc(att) + '</td><td class="muted">' + esc(f.detail) + "</td></tr>";
     });
-    t += "</table>";
-    el.innerHTML = th + c + t;
-    Array.prototype.forEach.call(el.querySelectorAll(".chip"), function (b) { b.onclick = function () { findSev = b.getAttribute("data-sev"); renderFindings(); }; });
+    el.innerHTML = attckMatrix() + c + t + "</table>";
+    each("[data-sev]", function (b) { b.onclick = function () { findSev = b.getAttribute("data-sev"); renderFindings(); }; }, el);
     var q = $("#fq", el); q.oninput = function () { findQ = q.value; var pos = q.selectionStart; renderFindings(); var nq = $("#fq"); if (nq) { nq.focus(); try { nq.selectionStart = nq.selectionEnd = pos; } catch (e) {} } };
   }
 
   function renderFlows() {
     var el = $("#p-flow");
-    var c = '<div class="controls"><input type="text" id="flq" placeholder="filter by host, port, or name" value="' + esc(flowQ) + '"></div>';
+    var c = '<h2>Conversations</h2><div class="controls"><input type="text" id="flq" placeholder="Filter by host, port or name" aria-label="Filter by host, port or name" value="' + esc(flowQ) + '"></div>';
     var flows = (DATA.flows || []).slice();
     if (focusHost) flows = flows.filter(function (f) { return f.src === focusHost || f.dst === focusHost; });
     if (flowQ) { var q = flowQ.toLowerCase(); flows = flows.filter(function (f) { var s = (f.src + " " + f.dst + " " + f.dst_port + " " + (f.sni || "") + " " + (f.http_host || "") + " " + f.proto).toLowerCase(); return s.indexOf(q) >= 0; }); }
@@ -363,10 +358,10 @@
       else { x = a.first_ts; y = b.first_ts; }
       return flowDir === "desc" ? y - x : x - y;
     });
-    var total = flows.length, cap = 500, shown = flows.slice(0, cap);
-    function th(k, label) { var ar = flowSort === k ? (flowDir === "desc" ? " \u25be" : " \u25b4") : ""; return '<th class="sortable" data-k="' + k + '">' + label + ar + "</th>"; }
-    var t = "<table><tr>" + th("start", "start") + "<th>proto</th><th>source</th><th>destination</th>" + th("port", "port") + th("out", "out") + "<th>in</th>" + th("duration", "duration") + "<th>name</th></tr>";
-    if (!shown.length) t += '<tr><td colspan="9" class="muted">No matching flows.</td></tr>';
+    var total = flows.length, most = 500, shown = flows.slice(0, most);
+    function th(k, label) { var by = flowSort === k; return '<th class="sortable' + (by ? " by" : "") + '" data-k="' + k + '"' + (by ? ' aria-sort="' + (flowDir === "desc" ? "descending" : "ascending") + '"' : "") + '><button type="button">' + label + (by ? (flowDir === "desc" ? " \u2193" : " \u2191") : "") + "</button></th>"; }
+    var t = "<table><tr>" + th("start", "Start") + "<th>Protocol</th><th>Source</th><th>Destination</th>" + th("port", "Port") + th("out", "Out") + "<th>In</th>" + th("duration", "Duration") + "<th>Name</th></tr>";
+    if (!shown.length) t += '<tr><td colspan="9" class="muted">No conversation matches.</td></tr>';
     shown.forEach(function (f) {
       var name = f.sni || f.http_host || "";
       t += '<tr><td class="mono">' + clock(f.first_ts) + "</td><td>" + esc(f.proto) + "</td>"
@@ -376,11 +371,11 @@
         + '<td class="muted">' + esc(name) + "</td></tr>";
     });
     t += "</table>";
-    if (total > cap) t += '<p class="note">Showing the first ' + cap + " of " + total + " flows. Use the filter to narrow down.</p>";
+    if (total > most) t += '<p class="note">The first ' + most + " of " + total + " conversations. Use the filter to narrow them down.</p>";
     el.innerHTML = c + t;
-    Array.prototype.forEach.call(el.querySelectorAll("th.sortable"), function (h) {
+    each("th.sortable", function (h) {
       h.onclick = function () { var k = h.getAttribute("data-k"); if (flowSort === k) { flowDir = flowDir === "desc" ? "asc" : "desc"; } else { flowSort = k; flowDir = "desc"; } renderFlows(); };
-    });
+    }, el);
     var q2 = $("#flq", el); q2.oninput = function () { flowQ = q2.value; var pos = q2.selectionStart; renderFlows(); var nq = $("#flq"); if (nq) { nq.focus(); try { nq.selectionStart = nq.selectionEnd = pos; } catch (e) {} } };
   }
 
@@ -392,7 +387,7 @@
   function renderNetwork() {
     var el = $("#p-net");
     var flows = DATA.flows || [];
-    if (!flows.length) { el.innerHTML = '<p class="muted">No conversations to graph.</p>'; return; }
+    if (!flows.length) { el.innerHTML = '<p class="muted">No conversations to draw.</p>'; return; }
     var bytesBy = {}, edges = {};
     flows.forEach(function (f) {
       var w = f.bytes_out + f.bytes_in;
@@ -401,7 +396,7 @@
       edges[k] = (edges[k] || 0) + w;
     });
     var hosts = Object.keys(bytesBy).sort(function (a, b) { return bytesBy[b] - bytesBy[a]; });
-    var cap = 40, shown = hosts.slice(0, cap), cx = 350, cy = 250, R = 200, N = shown.length, posByHost = {};
+    var most = 40, shown = hosts.slice(0, most), cx = 420, cy = 260, R = 200, N = shown.length, posByHost = {};
     shown.forEach(function (h, i) { var a = -Math.PI / 2 + 2 * Math.PI * i / Math.max(1, N); posByHost[h] = { h: h, a: a, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }; });
     var internalSet = {}; (DATA.hosts_internal || []).forEach(function (h) { internalSet[h] = 1; });
     var scores = DATA.host_scores || {};
@@ -412,35 +407,33 @@
     Object.keys(edges).forEach(function (k) {
       var pr = k.split("|"); if (!posByHost[pr[0]] || !posByHost[pr[1]]) return;
       var p1 = posByHost[pr[0]], p2 = posByHost[pr[1]], op;
-      if (focusHost) op = (pr[0] === focusHost || pr[1] === focusHost) ? 0.6 : 0.04;
-      else op = 0.06 + 0.5 * edges[k] / emax;
-      lines += '<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="var(--teal)" stroke-opacity="' + op.toFixed(2) + '" stroke-width="1"/>';
+      if (focusHost) op = (pr[0] === focusHost || pr[1] === focusHost) ? 0.9 : 0.08;
+      else op = 0.28 + 0.6 * edges[k] / emax;
+      lines += '<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="var(--low)" stroke-opacity="' + op.toFixed(2) + '" stroke-width="' + (1 + 2 * edges[k] / emax).toFixed(1) + '"/>';
     });
     var bmax = Math.max.apply(null, shown.map(function (h) { return bytesBy[h]; }).concat([1])), nodes = "", labels = "";
     shown.forEach(function (h) {
       var p = posByHost[h], sc = scores[h] || 0;
-      var color = sc >= 70 ? "var(--crit)" : sc >= 40 ? "var(--yellow)" : internalSet[h] ? "var(--teal)" : "var(--dim)";
-      var r = (4 + 9 * Math.sqrt(bytesBy[h] / bmax)).toFixed(1);
-      var op = !focusHost ? 0.92 : (h === focusHost || neighbors[h] ? 0.98 : 0.16);
-      var stroke = h === focusHost ? "var(--text)" : "#0d0e14", sw = h === focusHost ? 2 : 1;
-      nodes += '<circle data-host="' + esc(h) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + color + '" fill-opacity="' + op + '" stroke="' + stroke + '" stroke-width="' + sw + '" style="cursor:pointer"><title>' + esc(h) + (sc ? " \u00b7 risk " + sc : "") + " \u00b7 " + fmtBytes(bytesBy[h]) + "</title></circle>";
-      var showLabel = (!focusHost && (sc >= 40 || bytesBy[h] >= 0.14 * bmax)) || (focusHost && (h === focusHost || neighbors[h]));
+      var color = sc >= 70 ? "var(--critical)" : sc >= 40 ? "var(--accent)" : internalSet[h] ? "var(--low)" : "var(--dim)";
+      var r = (6 + 10 * Math.sqrt(bytesBy[h] / bmax)).toFixed(1);
+      var op = !focusHost ? 1 : (h === focusHost || neighbors[h] ? 1 : 0.2);
+      nodes += '<circle data-host="' + esc(h) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + color + '" fill-opacity="' + op + '" stroke="' + (h === focusHost ? "var(--text)" : "var(--well)") + '" stroke-width="2" style="cursor:pointer"><title>' + esc(h) + (sc ? ", risk " + sc : "") + ", " + fmtBytes(bytesBy[h]) + "</title></circle>";
+      var showLabel = N <= 14 || (!focusHost && (sc >= 40 || bytesBy[h] >= 0.14 * bmax)) || (focusHost && (h === focusHost || neighbors[h]));
       if (showLabel) {
-        var lx = cx + (R + 12) * Math.cos(p.a), ly = cy + (R + 12) * Math.sin(p.a);
+        var lx = cx + (R + 24) * Math.cos(p.a), ly = cy + (R + 24) * Math.sin(p.a);
         var anchor = Math.cos(p.a) < -0.3 ? "end" : (Math.cos(p.a) > 0.3 ? "start" : "middle");
-        labels += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10" fill="var(--dim)">' + esc(shortHost(h)) + "</text>";
+        labels += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 5).toFixed(1) + '" text-anchor="' + anchor + '" font-size="14" fill="var(--text)" fill-opacity="' + op + '">' + esc(h.length > 15 ? shortHost(h) : h) + "</text>";
       }
     });
     var legend = '<div class="legend">'
-      + '<span><i style="background:var(--crit)"></i> high risk</span>'
-      + '<span><i style="background:var(--yellow)"></i> elevated</span>'
-      + '<span><i style="background:var(--teal)"></i> internal</span>'
-      + '<span><i style="background:var(--dim)"></i> external</span></div>';
-    var note = hosts.length > cap ? '<p class="note">Showing the ' + cap + " busiest hosts of " + hosts.length + ". Click a host to focus. Node size is total traffic; edges are conversations.</p>"
-      : '<p class="note">Click a host to focus. Node size is total traffic; edges are conversations.</p>';
-    el.innerHTML = "<h2>Host graph</h2>" + legend
-      + '<div class="chart"><svg viewBox="0 0 700 500" class="netsvg" preserveAspectRatio="xMidYMid meet">' + lines + nodes + labels + "</svg></div>" + note;
-    Array.prototype.forEach.call(el.querySelectorAll("circle[data-host]"), function (c) { c.onclick = function () { setFocus(c.getAttribute("data-host")); }; });
+      + '<span><i style="background:var(--critical)"></i>Risk of 70 or more</span>'
+      + '<span><i style="background:var(--accent)"></i>Risk of 40 to 69</span>'
+      + '<span><i style="background:var(--low)"></i>Inside the network</span>'
+      + '<span><i style="background:var(--dim)"></i>Outside</span></div>';
+    var note = '<p class="note">' + (hosts.length > most ? "The " + most + " busiest of " + hosts.length + " hosts. " : "") + "The larger the circle, the more it sent and received. Press a host to see only its conversations.</p>";
+    el.innerHTML = "<h2>Who talked to whom</h2>" + legend
+      + '<div class="chart"><svg viewBox="0 0 840 520" role="img" aria-label="Hosts and the conversations between them">' + lines + nodes + labels + "</svg></div>" + note;
+    each("circle[data-host]", function (c) { c.onclick = function () { setFocus(c.getAttribute("data-host")); }; }, el);
   }
 
   function activityChart(act) {
@@ -449,28 +442,31 @@
     var max = Math.max.apply(null, b.map(function (x) { return x.bytes; }).concat([1]));
     var W = n * 10, H = 120, bars = "";
     b.forEach(function (x, i) {
-      var bh = Math.max(0, Math.round((H - 6) * x.bytes / max));
-      bars += '<rect x="' + (i * 10 + 1) + '" y="' + (H - bh) + '" width="8" height="' + bh + '" fill="var(--teal)" fill-opacity="0.85"><title>' + clock(x.t) + "  " + fmtBytes(x.bytes) + "  " + x.packets + " pkts</title></rect>";
+      var bh = x.bytes ? Math.max(1, Math.round((H - 12) * x.bytes / max)) : 0;
+      bars += '<rect x="' + (i * 10 + 1) + '" y="' + (H - bh) + '" width="8" height="' + bh + '" fill="var(--accent)"><title>' + clock(x.t) + "  " + fmtBytes(x.bytes) + "  " + x.packets + " packets</title></rect>";
     });
     var endT = b[n - 1].t + (act.bucket_seconds || 0);
-    return "<h2>Activity over time</h2><div class=\"chart\"><svg viewBox=\"0 0 " + W + " " + H + "\" preserveAspectRatio=\"none\" class=\"tsvg\">" + bars + "</svg></div>"
-      + '<div class="axis"><span>' + clock(b[0].t) + "</span><span>peak " + fmtBytes(max) + "</span><span>" + clock(endT) + "</span></div>";
+    return '<h2>Bytes over time</h2><div class="chart"><svg class="bars" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Bytes over time">' + bars + "</svg></div>"
+      + '<div class="axis"><span>' + clock(b[0].t) + "</span><span>Highest bar " + fmtBytes(max) + "</span><span>" + clock(endT) + "</span></div>";
   }
 
+  function barRow(name, value, share, color) {
+    return '<tr><td class="mono">' + esc(name) + '</td><td class="mono">' + esc(value) + '</td><td><div class="bar"><span style="width:' + share.toFixed(1) + "%;background:" + color + '"></span></div></td></tr>';
+  }
   function renderTraffic() {
     var el = $("#p-traf"); var st = DATA.stats || {};
     var h = activityChart(st.activity);
     var protos = st.protocols || {}; var pk = Object.keys(protos); var pmax = Math.max.apply(null, pk.map(function (k) { return protos[k]; }).concat([1]));
-    h += "<h2>Protocols</h2><table>";
-    pk.forEach(function (k) { h += '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + protos[k] + ' flows</td><td><div class="bar"><span style="width:' + (100 * protos[k] / pmax) + '%;background:var(--violet)"></span></div></td></tr>'; });
+    h += "<h2>Protocols</h2><table><tr><th>Protocol</th><th>Flows</th><th></th></tr>";
+    pk.forEach(function (k) { h += barRow(k, protos[k], 100 * protos[k] / pmax, "var(--low)"); });
     h += "</table>";
     var tt = st.top_talkers || []; var tmax = Math.max.apply(null, tt.map(function (x) { return x.bytes; }).concat([1]));
-    h += "<h2>Top talkers</h2><table>";
-    tt.forEach(function (x) { h += '<tr><td class="mono">' + esc(x.host) + '</td><td class="mono">' + fmtBytes(x.bytes) + '</td><td><div class="bar"><span style="width:' + (100 * x.bytes / tmax) + '%;background:var(--teal)"></span></div></td></tr>'; });
+    h += "<h2>Busiest hosts</h2><table><tr><th>Host</th><th>Sent and received</th><th></th></tr>";
+    tt.forEach(function (x) { h += barRow(x.host, fmtBytes(x.bytes), 100 * x.bytes / tmax, "var(--low)"); });
     h += "</table>";
-    var tp = st.top_ports || [];
-    h += "<h2>Top destination ports</h2><table><tr><th>port</th><th>flows</th></tr>";
-    tp.forEach(function (x) { h += '<tr><td class="mono">' + x.port + '</td><td class="mono">' + x.flows + "</td></tr>"; });
+    var tp = st.top_ports || []; var portMax = Math.max.apply(null, tp.map(function (x) { return x.flows; }).concat([1]));
+    h += "<h2>Busiest destination ports</h2><table><tr><th>Port</th><th>Flows</th><th></th></tr>";
+    tp.forEach(function (x) { h += barRow(x.port, x.flows, 100 * x.flows / portMax, "var(--low)"); });
     h += "</table>";
     el.innerHTML = h;
   }
@@ -500,13 +496,14 @@
     if (!DATA) return;
     fetch("app/styles.css").then(function (r) { return r.text(); }).then(function (css) {
       var clone = $("#dash").cloneNode(true);
-      var nav = clone.querySelector(".nav"); if (nav) nav.parentNode.removeChild(nav);
+      // a saved report has no script behind it: the controls go and the evidence stays open
+      each(".nav, .keyhint, .controls, .ev-toggle, .focusbar", function (n) { n.parentNode.removeChild(n); }, clone);
+      each(".evidence", function (n) { n.classList.remove("hidden"); }, clone);
+      each(".note", function (n) { n.textContent = n.textContent.replace(/ Press a host.*$/, ""); }, clone);
       var doc = "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        + "<title>NetHawk report</title><style>" + css + "\n.panel{display:block!important}\nbody{padding:0}</style>"
-        + "</head><body><div class='wrap'><div class='topbar'><div class='brand'>"
-        + "<span style='font-size:22px'>&#129413;</span><h1>NetHawk report</h1></div></div>"
-        + clone.innerHTML + "</div></body></html>";
+        + "<title>NetHawk report, " + esc(DATA_NAME) + "</title><style>" + css + "\n.panel{display:block!important;margin-bottom:48px}</style>"
+        + "</head><body><div class='wrap'>" + clone.innerHTML + "</div></body></html>";
       download("nethawk-report.html", doc, "text/html");
     });
   }
@@ -556,6 +553,15 @@
       if (e.key === "ArrowUp") { moveFocus(-1); e.preventDefault(); return; }
       if (e.key >= "1" && e.key <= "5") { switchTab(["inc", "find", "flow", "net", "traf"][+e.key - 1]); e.preventDefault(); return; }
     });
+
+    // The tour walks through a result, so when none is on the screen it opens the first sample and then starts.
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-tour]");
+      if (!b || DATA) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      showApp();
+      loadScenario("incident", function () { b.click(); });
+    }, true);
 
     // Optional preview mode: render a supplied analysis without a file.
     if (window.NETHAWK_PREVIEW) {

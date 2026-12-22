@@ -81,7 +81,7 @@ class TestRenderPage(unittest.TestCase):
     def test_embeds_json(self):
         page = render_page('{"a":1}')
         self.assertIn('window.__EMBEDDED__={"a":1};', page)
-        self.assertIn("Reconstruct attacks", page)
+        self.assertIn("Rebuild an attack from a packet capture", page)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,9 @@ library.
 * `flows.py` aggregates packets into flows and DNS events.
 * `detect.py` holds the detectors and their thresholds.
 * `correlate.py` groups findings into incidents with a timeline.
-* `report.py` prints text, json, and the HTML dashboard.
+* `report.py` prints text, json, and the HTML report.
+* `serve.py` is the page of `nethawk serve`. The part that draws a result is the
+  same as in `docs/app/ui.js`, so a change to one goes into the other.
 
 A new detector usually means a function in `detect.py` that returns findings,
 wired into `run_detectors`, plus a headline in `correlate.py` so it appears in
@@ -32,10 +34,10 @@ the timeline.
 
 ## Good first contributions
 
-* A new detector, such as long lived connections or rare user agents.
+* A new detector. The [roadmap](ROADMAP.md) names one that is missing.
 * Better handling of a link layer or an IPv6 extension header.
 * More tests, especially around the beaconing score and the correlation logic.
-* Improvements to the HTML dashboard.
+* Improvements to the HTML report.
 
 ## Testing
 

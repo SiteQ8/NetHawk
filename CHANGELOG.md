@@ -3,6 +3,20 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog, and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+* The hosted demo, the page of `nethawk serve` and the HTML report share one
+  layout: the facts of the capture and the hosts by risk on one side, and the
+  incidents on the other.
+* A report saved from the demo opens with the evidence of every incident shown.
+
+### Added
+
+* An About page, a notice on the first visit and a short tour of a result in the
+  hosted demo.
+
 ## [0.3.1] - 2025
 
 ### Tuned
