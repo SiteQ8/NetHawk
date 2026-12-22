@@ -464,7 +464,7 @@
         if (avg >= cfg.dns_tunnel_min_entropy) {
           var parts = k.split("|");
           out.push(F("dns_tunnel", "high", parts[0], parts[1], "Possible DNS tunneling",
-            subs + " unique high entropy subdomains under " + parts[1] + " (average entropy " + avg.toFixed(1) + ").",
+            subs + " unique high-entropy subdomains under " + parts[1] + " (average entropy " + avg.toFixed(1) + ").",
             t.first, t.last, 30, { parent: parts[1], unique_subdomains: subs, avg_entropy: +avg.toFixed(2), queries: t.count }));
         }
       }
@@ -573,7 +573,7 @@
       if (f.proto !== "TCP") return;
       if (duration(f) >= cfg.long_conn_seconds && totalBytes(f) >= cfg.long_conn_min_bytes) {
         var ext = !isInternal(f.b_ip), dom = f.sni || f.http_host, name = f.b_ip + (dom ? " (" + dom + ")" : "");
-        out.push(F("long_connection", ext ? "medium" : "low", f.a_ip, f.b_ip, "Long lived connection",
+        out.push(F("long_connection", ext ? "medium" : "low", f.a_ip, f.b_ip, "Long-lived connection",
           "A single connection to " + name + " on port " + f.b_port + " lasted " + humanInterval(duration(f)) + ".",
           f.first_ts, f.last_ts, ext ? 15 : 8, { duration_seconds: +duration(f).toFixed(1), port: f.b_port, bytes: totalBytes(f) }));
       }
@@ -666,7 +666,7 @@
     if (f.category === "cleartext_creds") return "Credentials sent in clear text to " + (f.evidence.host || f.dst);
     if (f.category === "cleartext_protocol") return (f.evidence.service || "A service") + " in clear text to " + f.dst;
     if (f.category === "external_fanout") return "Connections to " + (f.evidence.external_hosts || "many") + " external hosts";
-    if (f.category === "long_connection") return "Long lived connection to " + f.dst + " on port " + (f.evidence.port || "");
+    if (f.category === "long_connection") return "Long-lived connection to " + f.dst + " on port " + (f.evidence.port || "");
     if (f.category === "rare_user_agent") return "Automation user agent seen: " + (f.evidence.user_agent || "");
     if (f.category === "ioc") return "Contact with known indicator " + (f.evidence.indicator || f.dst);
     return f.title;
@@ -706,7 +706,7 @@
     if (cat === "dga") return "a high rate of failed DNS lookups";
     if (cat === "cleartext_creds") return "credentials sent in the clear";
     if (cat === "cleartext_protocol") return (ev.service || "a service") + " used in clear text";
-    if (cat === "long_connection") return "a long lived connection to " + dst;
+    if (cat === "long_connection") return "a long-lived connection to " + dst;
     if (cat === "rare_user_agent") return "an automation user agent";
     if (cat === "external_fanout") return "connections to many external hosts";
     if (cat === "ioc") return "contact with a known indicator";
@@ -720,7 +720,10 @@
     Object.keys(byCat).forEach(function (c) { if (SUMMARY_ORDER.indexOf(c) < 0) parts.push(clause(byCat[c])); });
     var s = host + ": " + hypothesis.charAt(0).toLowerCase() + hypothesis.slice(1) + " (confidence " + confidence + "%).";
     var ts = timeline.map(function (e) { return e.ts; }).filter(function (t) { return t; });
-    if (ts.length) s += " Activity ran from " + clockUTC(Math.min.apply(null, ts)) + " to " + clockUTC(Math.max.apply(null, ts)) + ".";
+    if (ts.length) {
+      var first = clockUTC(Math.min.apply(null, ts)), last = clockUTC(Math.max.apply(null, ts));
+      s += first !== last ? " Activity ran from " + first + " to " + last + "." : " Activity was seen at " + first + ".";
+    }
     if (parts.length) {
       var joined = parts.length === 1 ? parts[0] : parts.length === 2 ? parts[0] + " and " + parts[1] : parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
       s += " It involved " + joined + ".";

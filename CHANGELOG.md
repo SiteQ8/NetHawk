@@ -11,6 +11,15 @@ Keep a Changelog, and the project uses semantic versioning.
   layout: the facts of the capture and the hosts by risk on one side, and the
   incidents on the other.
 * A report saved from the demo opens with the evidence of every incident shown.
+* The page calls a conversation a conversation everywhere, where it used to say
+  flow in some places.
+* On a phone the findings and the conversations are set as short entries in place
+  of wide tables, and the two drawings fit the screen.
+* An incident that lasted less than a second says when it was seen, and no longer
+  that it ran from one time to the same time. The drawing of the attack in time is
+  left out then, since its three times fell on one another.
+* The list of conversations opens in the order of the bytes sent, and its heading
+  says so.
 
 ### Added
 

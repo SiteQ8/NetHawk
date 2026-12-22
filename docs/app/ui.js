@@ -15,7 +15,7 @@
   var SESSION_KEY = "nethawk_demo_signed_in";
 
   var DATA = null;
-  var findSev = "all", findQ = "", flowSort = "bytes", flowDir = "desc", flowQ = "", focusHost = null;
+  var findSev = "all", findQ = "", flowSort = "out", flowDir = "desc", flowQ = "", focusHost = null;
   var currentScenario = null, currentTab = "inc";
   var SCENARIOS = {
     incident: { file: "samples/incident.pcap", name: "incident.pcap" },
@@ -141,6 +141,8 @@
   function cap(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
   function sev(s) { return '<span class="sev" style="color:' + (SEV[s] || "var(--dim)") + '">' + esc(cap(s)) + "</span>"; }
   function fact(name, value) { return "<div><dt>" + esc(name) + "</dt><dd>" + value + "</dd></div>"; }
+  // the drawings are laid out narrower on a phone
+  function small() { return window.innerWidth <= 640; }
   function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
 
   function setFocus(h) {
@@ -183,7 +185,7 @@
 
     html += '<div class="result"><div class="side"><dl class="facts">';
     html += fact("Packets", Number(data.packet_count || 0).toLocaleString("en"));
-    html += fact("Flows", (data.flows || []).length);
+    html += fact("Conversations", (data.flows || []).length);
     html += fact("Duration", esc(fmtDur(data.duration)));
     html += fact("Hosts inside", (data.hosts_internal || []).length);
     html += fact("Hosts outside", (data.hosts_external || []).length);
@@ -206,7 +208,7 @@
     html += '<div class="nav">'
       + '<button type="button" data-tab="inc" class="active">Incidents</button>'
       + '<button type="button" data-tab="find">Findings</button>'
-      + '<button type="button" data-tab="flow">Flows</button>'
+      + '<button type="button" data-tab="flow">Conversations</button>'
       + '<button type="button" data-tab="net">Network</button>'
       + '<button type="button" data-tab="traf">Traffic</button></div>';
     html += '<p class="keyhint muted"><kbd>1</kbd> to <kbd>5</kbd> change the view, <kbd>&uarr;</kbd> <kbd>&darr;</kbd> step through the hosts, <kbd>Esc</kbd> shows them all again</p>';
@@ -231,22 +233,24 @@
     if (events.length < 2) return "";
     var first = Math.min.apply(null, events.map(function (e) { return e.ts; }));
     var last = Math.max.apply(null, events.map(function (e) { return e.ts; }));
+    if (clock(first) === clock(last)) return "";
     var firstByHost = {};
     events.forEach(function (e) { if (firstByHost[e.host] == null || e.ts < firstByHost[e.host]) firstByHost[e.host] = e.ts; });
     var hosts = Object.keys(firstByHost).sort(function (a, b) { return firstByHost[a] - firstByHost[b]; });
-    var W = 840, padL = 150, padR = 36, top = 20, laneH = 46, H = top + hosts.length * laneH + 38, span = last - first;
-    function x(ts) { return span > 0 ? padL + (ts - first) / span * (W - padL - padR) : padL; }
+    var W = small() ? 420 : 840, padL = small() ? 116 : 150, padR = small() ? 20 : 36, top = 20, laneH = 46, H = top + hosts.length * laneH + 38, span = last - first;
+    function x(ts) { return padL + (ts - first) / span * (W - padL - padR); }
     var svg = "";
     hosts.forEach(function (h, i) {
       var y = top + i * laneH + laneH / 2;
       svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>';
-      svg += '<text x="20" y="' + (y + 5) + '" font-size="14" fill="var(--text)">' + esc(h.length > 15 ? shortHost(h) : h) + "</text>";
+      svg += '<text x="' + (small() ? 12 : 20) + '" y="' + (y + 5) + '" font-size="14" fill="var(--text)">' + esc(h.length > 15 ? shortHost(h) : h) + "</text>";
       var evs = events.filter(function (e) { return e.host === h; }).sort(function (a, b) { return a.ts - b.ts; });
       for (var j = 1; j < evs.length; j++) svg += '<line x1="' + x(evs[j - 1].ts).toFixed(1) + '" y1="' + y + '" x2="' + x(evs[j].ts).toFixed(1) + '" y2="' + y + '" stroke="var(--accent)" stroke-width="2"/>';
       evs.forEach(function (e) { svg += '<circle cx="' + x(e.ts).toFixed(1) + '" cy="' + y + '" r="6" fill="var(--accent)"><title>' + clock(e.ts) + "  " + esc(e.text) + "</title></circle>"; });
     });
     [0, 0.5, 1].forEach(function (f) {
       var ts = first + span * f, anchor = f === 0 ? "start" : f === 1 ? "end" : "middle";
+      if (f === 0.5 && (clock(ts) === clock(first) || clock(ts) === clock(last))) return;
       svg += '<text x="' + (x(ts) + (f === 0 ? -6 : f === 1 ? 6 : 0)).toFixed(1) + '" y="' + (H - 16) + '" font-size="13" fill="var(--dim)" text-anchor="' + anchor + '">' + clock(ts) + "</text>";
     });
     return '<h2>The attack in time</h2><div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Events of each host in time">' + svg + "</svg></div>";
@@ -267,10 +271,10 @@
     if (!flows.length) flows = (DATA.flows || []).filter(function (fl) { return fl.src === inc.host; });
     flows = flows.slice(0, 12);
     if (flows.length) {
-      h += "<h4>The flows it rests on</h4><table><tr><th>Start</th><th>Destination</th><th>Port</th><th>Out</th><th>In</th><th>Name</th></tr>";
+      h += "<h4>The conversations it rests on</h4><table class='talks brief'><tr><th>Start</th><th>Destination</th><th>Port</th><th>Out</th><th>In</th><th>Name</th></tr>";
       flows.forEach(function (fl) {
         var name = fl.sni || fl.http_host || "";
-        h += '<tr><td class="mono">' + clock(fl.first_ts) + '</td><td class="mono">' + esc(fl.dst) + '</td><td class="mono">' + fl.dst_port + '</td><td class="mono">' + fmtBytes(fl.bytes_out) + '</td><td class="mono">' + fmtBytes(fl.bytes_in) + '</td><td class="muted">' + esc(name) + "</td></tr>";
+        h += '<tr><td class="mono start">' + clock(fl.first_ts) + '</td><td class="mono dst">' + esc(fl.dst) + '</td><td class="mono num port">' + fl.dst_port + '</td><td class="mono num out">' + fmtBytes(fl.bytes_out) + '</td><td class="mono num in">' + fmtBytes(fl.bytes_in) + '</td><td class="muted name">' + esc(name) + "</td></tr>";
       });
       h += "</table>";
     }
@@ -331,12 +335,12 @@
       if (findQ) { var s = (f.category + " " + f.src + " " + f.dst + " " + f.title + " " + f.detail).toLowerCase(); if (s.indexOf(findQ.toLowerCase()) < 0) return false; }
       return true;
     });
-    var t = "<table><tr><th>Severity</th><th>Kind</th><th>Source</th><th>Target</th><th>ATT&amp;CK</th><th>Detail</th></tr>";
+    var t = "<table class='finds'><tr><th>Severity</th><th>Kind</th><th>Source</th><th>Target</th><th>ATT&amp;CK</th><th>Detail</th></tr>";
     if (!rows.length) t += '<tr><td colspan="6" class="muted">No finding matches.</td></tr>';
     rows.forEach(function (f) {
       var att = (f.mitre || []).map(function (m) { return m.id; }).join(" ");
-      t += "<tr><td>" + sev(f.severity) + '</td><td class="kind">' + esc(kind(f.category)) + '</td><td class="mono">' + esc(f.src) + '</td><td class="mono">' + esc(f.dst || "") + "</td>"
-        + '<td class="muted mono">' + esc(att) + '</td><td class="muted">' + esc(f.detail) + "</td></tr>";
+      t += "<tr><td>" + sev(f.severity) + '</td><td class="kind">' + esc(kind(f.category)) + '</td><td class="mono src">' + esc(f.src) + '</td><td class="mono dst">' + esc(f.dst || "") + "</td>"
+        + '<td class="muted mono att">' + esc(att) + '</td><td class="muted detail">' + esc(f.detail) + "</td></tr>";
     });
     el.innerHTML = attckMatrix() + c + t + "</table>";
     each("[data-sev]", function (b) { b.onclick = function () { findSev = b.getAttribute("data-sev"); renderFindings(); }; }, el);
@@ -351,8 +355,7 @@
     if (flowQ) { var q = flowQ.toLowerCase(); flows = flows.filter(function (f) { var s = (f.src + " " + f.dst + " " + f.dst_port + " " + (f.sni || "") + " " + (f.http_host || "") + " " + f.proto).toLowerCase(); return s.indexOf(q) >= 0; }); }
     flows.sort(function (a, b) {
       var x, y;
-      if (flowSort === "bytes") { x = a.bytes_out + a.bytes_in; y = b.bytes_out + b.bytes_in; }
-      else if (flowSort === "out") { x = a.bytes_out; y = b.bytes_out; }
+      if (flowSort === "out") { x = a.bytes_out; y = b.bytes_out; }
       else if (flowSort === "duration") { x = a.duration; y = b.duration; }
       else if (flowSort === "port") { x = a.dst_port; y = b.dst_port; }
       else { x = a.first_ts; y = b.first_ts; }
@@ -360,15 +363,15 @@
     });
     var total = flows.length, most = 500, shown = flows.slice(0, most);
     function th(k, label) { var by = flowSort === k; return '<th class="sortable' + (by ? " by" : "") + '" data-k="' + k + '"' + (by ? ' aria-sort="' + (flowDir === "desc" ? "descending" : "ascending") + '"' : "") + '><button type="button">' + label + (by ? (flowDir === "desc" ? " \u2193" : " \u2191") : "") + "</button></th>"; }
-    var t = "<table><tr>" + th("start", "Start") + "<th>Protocol</th><th>Source</th><th>Destination</th>" + th("port", "Port") + th("out", "Out") + "<th>In</th>" + th("duration", "Duration") + "<th>Name</th></tr>";
+    var t = "<table class='talks'><tr>" + th("start", "Start") + "<th>Protocol</th><th>Source</th><th>Destination</th>" + th("port", "Port") + th("out", "Out") + "<th>In</th>" + th("duration", "Duration") + "<th>Name</th></tr>";
     if (!shown.length) t += '<tr><td colspan="9" class="muted">No conversation matches.</td></tr>';
     shown.forEach(function (f) {
       var name = f.sni || f.http_host || "";
-      t += '<tr><td class="mono">' + clock(f.first_ts) + "</td><td>" + esc(f.proto) + "</td>"
-        + '<td class="mono">' + esc(f.src) + ":" + f.src_port + '</td><td class="mono">' + esc(f.dst) + "</td>"
-        + '<td class="mono">' + f.dst_port + '</td><td class="mono">' + fmtBytes(f.bytes_out) + "</td>"
-        + '<td class="mono">' + fmtBytes(f.bytes_in) + '</td><td class="mono">' + fmtDur(f.duration) + "</td>"
-        + '<td class="muted">' + esc(name) + "</td></tr>";
+      t += '<tr><td class="mono start">' + clock(f.first_ts) + '</td><td class="proto">' + esc(f.proto) + "</td>"
+        + '<td class="mono src">' + esc(f.src) + ":" + f.src_port + '</td><td class="mono dst">' + esc(f.dst) + "</td>"
+        + '<td class="mono num port">' + f.dst_port + '</td><td class="mono num out">' + fmtBytes(f.bytes_out) + "</td>"
+        + '<td class="mono num in">' + fmtBytes(f.bytes_in) + '</td><td class="mono num dur">' + fmtDur(f.duration) + "</td>"
+        + '<td class="muted name">' + esc(name) + "</td></tr>";
     });
     t += "</table>";
     if (total > most) t += '<p class="note">The first ' + most + " of " + total + " conversations. Use the filter to narrow them down.</p>";
@@ -396,7 +399,7 @@
       edges[k] = (edges[k] || 0) + w;
     });
     var hosts = Object.keys(bytesBy).sort(function (a, b) { return bytesBy[b] - bytesBy[a]; });
-    var most = 40, shown = hosts.slice(0, most), cx = 420, cy = 260, R = 200, N = shown.length, posByHost = {};
+    var most = 40, shown = hosts.slice(0, most), W = small() ? 430 : 840, H = small() ? 330 : 520, cx = W / 2, cy = H / 2, R = small() ? 105 : 200, off = small() ? 16 : 24, N = shown.length, posByHost = {};
     shown.forEach(function (h, i) { var a = -Math.PI / 2 + 2 * Math.PI * i / Math.max(1, N); posByHost[h] = { h: h, a: a, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }; });
     var internalSet = {}; (DATA.hosts_internal || []).forEach(function (h) { internalSet[h] = 1; });
     var scores = DATA.host_scores || {};
@@ -420,7 +423,7 @@
       nodes += '<circle data-host="' + esc(h) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + color + '" fill-opacity="' + op + '" stroke="' + (h === focusHost ? "var(--text)" : "var(--well)") + '" stroke-width="2" style="cursor:pointer"><title>' + esc(h) + (sc ? ", risk " + sc : "") + ", " + fmtBytes(bytesBy[h]) + "</title></circle>";
       var showLabel = N <= 14 || (!focusHost && (sc >= 40 || bytesBy[h] >= 0.14 * bmax)) || (focusHost && (h === focusHost || neighbors[h]));
       if (showLabel) {
-        var lx = cx + (R + 24) * Math.cos(p.a), ly = cy + (R + 24) * Math.sin(p.a);
+        var lx = cx + (R + off) * Math.cos(p.a), ly = cy + (R + 24) * Math.sin(p.a);
         var anchor = Math.cos(p.a) < -0.3 ? "end" : (Math.cos(p.a) > 0.3 ? "start" : "middle");
         labels += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 5).toFixed(1) + '" text-anchor="' + anchor + '" font-size="14" fill="var(--text)" fill-opacity="' + op + '">' + esc(h.length > 15 ? shortHost(h) : h) + "</text>";
       }
@@ -432,7 +435,7 @@
       + '<span><i style="background:var(--dim)"></i>Outside</span></div>';
     var note = '<p class="note">' + (hosts.length > most ? "The " + most + " busiest of " + hosts.length + " hosts. " : "") + "The larger the circle, the more it sent and received. Press a host to see only its conversations.</p>";
     el.innerHTML = "<h2>Who talked to whom</h2>" + legend
-      + '<div class="chart"><svg viewBox="0 0 840 520" role="img" aria-label="Hosts and the conversations between them">' + lines + nodes + labels + "</svg></div>" + note;
+      + '<div class="chart"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Hosts and the conversations between them">' + lines + nodes + labels + "</svg></div>" + note;
     each("circle[data-host]", function (c) { c.onclick = function () { setFocus(c.getAttribute("data-host")); }; }, el);
   }
 
@@ -457,7 +460,7 @@
     var el = $("#p-traf"); var st = DATA.stats || {};
     var h = activityChart(st.activity);
     var protos = st.protocols || {}; var pk = Object.keys(protos); var pmax = Math.max.apply(null, pk.map(function (k) { return protos[k]; }).concat([1]));
-    h += "<h2>Protocols</h2><table><tr><th>Protocol</th><th>Flows</th><th></th></tr>";
+    h += "<h2>Protocols</h2><table><tr><th>Protocol</th><th>Conversations</th><th></th></tr>";
     pk.forEach(function (k) { h += barRow(k, protos[k], 100 * protos[k] / pmax, "var(--low)"); });
     h += "</table>";
     var tt = st.top_talkers || []; var tmax = Math.max.apply(null, tt.map(function (x) { return x.bytes; }).concat([1]));
@@ -465,7 +468,7 @@
     tt.forEach(function (x) { h += barRow(x.host, fmtBytes(x.bytes), 100 * x.bytes / tmax, "var(--low)"); });
     h += "</table>";
     var tp = st.top_ports || []; var portMax = Math.max.apply(null, tp.map(function (x) { return x.flows; }).concat([1]));
-    h += "<h2>Busiest destination ports</h2><table><tr><th>Port</th><th>Flows</th><th></th></tr>";
+    h += "<h2>Busiest destination ports</h2><table><tr><th>Port</th><th>Conversations</th><th></th></tr>";
     tp.forEach(function (x) { h += barRow(x.port, x.flows, 100 * x.flows / portMax, "var(--low)"); });
     h += "</table>";
     el.innerHTML = h;

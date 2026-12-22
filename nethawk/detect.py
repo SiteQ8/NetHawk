@@ -146,7 +146,7 @@ def detect_dns_anomalies(dns_events: List[DnsEvent], cfg: Config) -> List[Findin
             if avg >= cfg.dns_tunnel_min_entropy:
                 findings.append(Finding(
                     "dns_tunnel", "high", client, parent, "Possible DNS tunneling",
-                    f"{len(t['subs'])} unique high entropy subdomains under {parent} "
+                    f"{len(t['subs'])} unique high-entropy subdomains under {parent} "
                     f"(average entropy {avg:.1f}).",
                     t["first"] or 0, t["last"] or 0, 30,
                     {"parent": parent, "unique_subdomains": len(t["subs"]),
@@ -283,7 +283,7 @@ def detect_long_connections(flows: List[Flow], cfg: Config) -> List[Finding]:
             name = f"{f.b_ip}" + (f" ({dom})" if dom else "")
             findings.append(Finding(
                 "long_connection", "medium" if external else "low", f.a_ip, f.b_ip,
-                "Long lived connection",
+                "Long-lived connection",
                 f"A single connection to {name} on port {f.b_port} lasted {_human_interval(f.duration)}.",
                 f.first_ts, f.last_ts, 15 if external else 8,
                 {"duration_seconds": round(f.duration, 1), "port": f.b_port, "bytes": f.total_bytes}))

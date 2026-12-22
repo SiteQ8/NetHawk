@@ -50,7 +50,7 @@ Every finding keeps the numbers that produced it and the ATT&CK technique it map
 |---|---|---|
 | Port scan | One host tries 15 ports on another (`--scan-min-ports`), or one port on 15 hosts (`--scan-min-hosts`), and most tries go unanswered | T1046 |
 | Fan out | An inside host tries 50 outside hosts and most do not answer | T1046 |
-| DNS tunneling | 20 different, random looking subdomains are asked for under one domain | T1071.004 |
+| DNS tunneling | 20 different, random-looking subdomains are asked for under one domain | T1071.004 |
 | Failed lookups | 20 lookups fail, and they are at least half of the answers | T1568.002 |
 | Beaconing | 8 connections (`--beacon-min-conns`) at a steady interval of 10 seconds or more (`--beacon-min-interval`) | T1071 |
 | Large upload | 5 MB (`--exfil-min-bytes`) leave for one outside host, at least five times what comes back | T1048 |
@@ -155,7 +155,7 @@ What comes next is in [ROADMAP.md](ROADMAP.md), what changed is in [CHANGELOG.md
 
 NetHawk is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a detector is added, or tuned after a run on real traffic, the chapters’ account of what an attack looks like on the network is checked against it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The limits of each detector are tuned on real traffic, so the book describes the signs of an attack as they really show on the network. It adds:
 
 - What an attack looks like in the traffic, from a call home every minute to a large upload (chapter 8, Network and Cloud Security, Residency and Sovereignty)
 - Five sample captures to practise hunting on, each sign tied to its ATT&CK technique (chapter 19, Security Operations, Threat Intelligence and Incident Response)
@@ -177,11 +177,11 @@ The [About page](https://siteq8.github.io/NetHawk/about/) shows where each of th
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين يضاف إلى الأداة كاشف جديد أو تعدل حدوده بعد تجربته على حركة حقيقية، يراجع عليه وصف علامات الهجوم في فصل الشبكات.
+تضبط حدود الكواشف في الأداة بالتجربة على حركة حقيقية، فيصف فصل الشبكات علامات الهجوم كما تظهر فعلا.
 
 - علامات الهجوم كما تظهر في حركة الشبكة، من اتصال يتكرر كل دقيقة إلى رفع كبير نحو الخارج (الفصل 7، أمن الشبكات)
 - خمسة ملفات جاهزة للتدريب على صيد التهديدات، كل علامة فيها مربوطة بتقنيتها في ATT&CK (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-- خط زمني لحادثة يبنى من الحزم وحدها ومعه الدليل الذي قام عليه (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
+- خط زمني لحادثة يبنى من الحزم وحدها، مع الدليل الذي قام عليه (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
 
 في [صفحة عن الأداة](https://siteq8.github.io/NetHawk/about/ar/) موضع كل إضافة من فصول الكتاب.
 

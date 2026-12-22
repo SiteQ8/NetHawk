@@ -184,7 +184,7 @@ def format_html(a: Analysis, version: str) -> str:
     found = "".join(f"<span style='color:var({_SEV_CSSVAR[s]})'>{n} {s}</span>" for s, n in levels)
     for name, value in [
         ("Packets", f"{a.packet_count:,}"),
-        ("Flows", str(len(a.flows))),
+        ("Conversations", str(len(a.flows))),
         ("Duration", e(_duration(a.duration))),
         ("Hosts inside", str(len(a.hosts_internal))),
         ("Hosts outside", str(len(a.hosts_external))),

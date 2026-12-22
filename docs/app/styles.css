@@ -124,7 +124,8 @@ th.sortable:hover { color: var(--text); }
 th.by { color: var(--text); font-weight: 600; }
 td .bar { min-width: 140px; margin-top: 9px; }
 .sev { font-weight: 600; }
-.kind { white-space: nowrap; }
+.kind, .num { white-space: nowrap; }
+p, li, .samp span { text-wrap: pretty; }
 
 .inc { margin-top: 24px; padding: 24px; background: var(--raised); }
 .inc .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
@@ -175,7 +176,41 @@ td .bar { min-width: 140px; margin-top: 9px; }
   .gate form { grid-template-columns: minmax(0, 1fr); }
   .samp { grid-template-columns: minmax(0, 1fr); }
   .inc { padding: 20px 16px; }
-  .nav { gap: 20px; }
+  .nav { flex-wrap: wrap; gap: 0 20px; margin-bottom: 24px; }
+  .nav button { min-height: 44px; }
+  .keyhint { display: none; }
+  .chart svg { min-width: 0; }
+  /* a row of these tables becomes a few lines, with the words its columns no longer say */
+  .finds, .finds tbody, .talks, .talks tbody { display: block; }
+  .finds tr, .talks tr { display: grid; gap: 2px 12px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .finds td, .talks td { padding: 0; border: 0; }
+  .finds tr:first-child, .talks.brief tr:first-child, .talks th:not(.sortable) { display: none; }
+  .finds tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .finds .src { grid-column: 1 / 3; }
+  .finds .dst { grid-column: 1 / -1; }
+  .finds .dst:not(:empty)::before { content: 'to '; color: var(--dim); }
+  .finds .att { grid-area: 1 / 3; }
+  .finds .detail, .finds td[colspan], .talks td[colspan] { grid-column: 1 / -1; }
+  .talks tr { grid-template-columns: auto auto minmax(0, 1fr); }
+  .talks tr:first-child { display: flex; flex-wrap: wrap; gap: 0 20px; padding-top: 0; }
+  .talks tr:first-child::before { content: 'Order by'; color: var(--dim); font-size: .875rem; }
+  .talks th { padding: 0; border: 0; }
+  .talks th button { text-decoration: underline; text-underline-offset: .28em; }
+  .talks .dur { grid-area: 1 / 3; text-align: right; }
+  .talks .src { grid-column: 1 / 3; overflow-wrap: anywhere; }
+  .talks .dst { grid-column: 1; overflow-wrap: anywhere; }
+  .talks .dst::before { content: 'to '; color: var(--dim); }
+  .talks .out, .talks .in { grid-column: 3; text-align: right; }
+  .talks .out { grid-row: 2; }
+  .talks .in { grid-row: 3; }
+  .talks .out::before { content: 'out '; color: var(--dim); }
+  .talks .in::before { content: 'in '; color: var(--dim); }
+  .talks .port { grid-column: 2; }
+  .talks .port::before { content: 'port '; color: var(--dim); }
+  .talks .name { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .talks .name:empty { display: none; }
+  .talks.brief .out { grid-row: 1; }
+  .talks.brief .dst, .talks.brief .port, .talks.brief .in { grid-row: 2; }
   .tools .btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: no-preference) { .btn, .link, .samp, .drop { transition: border-color .15s, background-color .15s, color .15s; } }

@@ -41,7 +41,7 @@ def _clause(f: Finding) -> str:
     if cat == "cleartext_protocol":
         return ev.get("service", "a service") + " used in clear text"
     if cat == "long_connection":
-        return "a long lived connection to " + dst
+        return "a long-lived connection to " + dst
     if cat == "rare_user_agent":
         return "an automation user agent"
     if cat == "external_fanout":
@@ -62,7 +62,8 @@ def _summarize(host, hypothesis, confidence, findings, indicators, timeline) -> 
     s = host + ": " + hypothesis[0].lower() + hypothesis[1:] + " (confidence " + str(confidence) + "%)."
     ts = [e.ts for e in timeline if e.ts]
     if ts:
-        s += " Activity ran from " + _clock(min(ts)) + " to " + _clock(max(ts)) + "."
+        first, last = _clock(min(ts)), _clock(max(ts))
+        s += f" Activity ran from {first} to {last}." if first != last else f" Activity was seen at {first}."
     if parts:
         if len(parts) == 1:
             joined = parts[0]
@@ -101,7 +102,7 @@ def _finding_headline(f: Finding) -> str:
     if f.category == "cleartext_creds":
         return f"Credentials sent in clear text to {f.evidence.get('host', f.dst)}"
     if f.category == "long_connection":
-        return f"Long lived connection to {f.dst} on port {f.evidence.get('port', '')}"
+        return f"Long-lived connection to {f.dst} on port {f.evidence.get('port', '')}"
     if f.category == "cleartext_protocol":
         return f"{f.evidence.get('service', 'A service')} in clear text to {f.dst}"
     if f.category == "external_fanout":
@@ -163,7 +164,7 @@ def correlate(findings: List[Finding], flows: List[Flow], dns_events: List[DnsEv
         if f.src:
             by_host[f.src].append(f)
 
-    # Pre index for enrichment.
+    # Index the pairs once, before the loop asks for them.
     flows_by_pair: Dict[tuple, List[float]] = defaultdict(list)
     for fl in flows:
         flows_by_pair[(fl.a_ip, fl.b_ip)].append(fl.first_ts)
