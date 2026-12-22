@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import textwrap
 import time
 from typing import List
 
@@ -39,7 +40,16 @@ def _duration(seconds: float) -> str:
 
 # ------------------------------- text -------------------------------
 
-def format_text(a: Analysis, use_color: bool = False) -> str:
+def _wrapped(text: str, indent: int, width: int) -> List[str]:
+    """Whole words on each line when the text goes to a terminal, one long line when it goes to a file."""
+    if width <= indent + 20:
+        return [" " * indent + text]
+    pad = " " * indent
+    return textwrap.wrap(text, width, initial_indent=pad, subsequent_indent=pad,
+                         break_long_words=False, break_on_hyphens=False)
+
+
+def format_text(a: Analysis, use_color: bool = False, width: int = 0) -> str:
     on = use_color
     out: List[str] = []
     reset = _c("reset", on)
@@ -62,7 +72,7 @@ def format_text(a: Analysis, use_color: bool = False) -> str:
     if a.incidents:
         out.append(f"{_c('bold', on)}Incidents{reset}")
         for i, inc in enumerate(a.incidents, 1):
-            out.extend(_incident_text(i, inc, on))
+            out.extend(_incident_text(i, inc, on, width))
 
     out.append(f"{_c('bold', on)}All findings ({len(a.findings)}){reset}")
     if not a.findings:
@@ -71,14 +81,14 @@ def format_text(a: Analysis, use_color: bool = False) -> str:
         sc = _SEV_COLOR.get(f.severity, "dim")
         dst = f" -> {f.dst}" if f.dst else ""
         out.append(f"  {_c(sc, on)}{f.severity.upper():<8}{reset} {f.category:<18} {f.src}{dst}  {f.title}")
-        out.append(f"           {_c('dim', on)}{f.detail}{reset}")
+        out.extend(f"{_c('dim', on)}{line}{reset}" for line in _wrapped(f.detail, 11, width))
         if f.mitre:
             ids = ", ".join(f"{m['id']} {m['name']}" for m in f.mitre)
             out.append(f"           {_c('dim', on)}ATT&CK: {ids}{reset}")
     return "\n".join(out)
 
 
-def _incident_text(index: int, inc: Incident, on: bool) -> List[str]:
+def _incident_text(index: int, inc: Incident, on: bool, width: int = 0) -> List[str]:
     reset = _c("reset", on)
     conf_color = "bred" if inc.confidence >= 70 else "yellow" if inc.confidence >= 45 else "teal"
     lines = [
@@ -86,7 +96,7 @@ def _incident_text(index: int, inc: Incident, on: bool) -> List[str]:
         f"{_c(conf_color, on)}confidence {inc.confidence}%{reset}"
     ]
     if inc.summary:
-        lines.append(f"      {_c('dim', on)}{inc.summary}{reset}")
+        lines.extend(f"{_c('dim', on)}{line}{reset}" for line in _wrapped(inc.summary, 6, width))
     if inc.timeline:
         lines.append("      timeline:")
         for ev in inc.timeline:

@@ -27,6 +27,10 @@ Keep a Changelog, and the project uses semantic versioning.
   clear text, at the time of the scan. Now the connection has to carry data before
   it counts, so the timeline gives the time of the real session.
 * The list of all findings in the text report lines up again.
+* On a terminal the text report breaks its lines between words, at the width of the
+  window. In a file each statement is still one line.
+* The table of `nethawk flows` is as wide as its addresses are, so the names of an
+  IPv4 network fit on the line.
 
 ### Added
 

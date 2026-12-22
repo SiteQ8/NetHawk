@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from typing import List, Optional
 
@@ -97,8 +98,9 @@ def _run_analyze(args) -> int:
     elif args.format == "html":
         text = report.format_html(analysis, __version__)
     else:
-        use_color = (not args.no_color) and sys.stdout.isatty() and not args.output
-        text = report.format_text(analysis, use_color=use_color)
+        on_screen = sys.stdout.isatty() and not args.output
+        text = report.format_text(analysis, use_color=on_screen and not args.no_color,
+                                  width=shutil.get_terminal_size().columns if on_screen else 0)
 
     if args.output:
         try:
@@ -144,12 +146,15 @@ def _run_flows(args) -> int:
         print(json.dumps([f.to_dict() for f in flows], indent=2))
         return 0
 
-    print(f"{'proto':<5} {'source':<24} {'destination':<22} {'port':>5} "
+    # as wide as the addresses are: an IPv6 one needs three times the room
+    w_src = max([6] + [len(f"{f.a_ip}:{f.a_port}") for f in flows])
+    w_dst = max([11] + [len(f.b_ip) for f in flows])
+    print(f"{'proto':<5} {'source':<{w_src}} {'destination':<{w_dst}} {'port':>5} "
           f"{'out':>10} {'in':>10} {'dur':>8}  name")
     for f in flows:
         name = f.sni or f.http_host or ""
         src = f"{f.a_ip}:{f.a_port}"
-        print(f"{f.proto:<5} {src:<24} {f.b_ip:<22} {f.b_port:>5} "
+        print(f"{f.proto:<5} {src:<{w_src}} {f.b_ip:<{w_dst}} {f.b_port:>5} "
               f"{_human(f.a_to_b_bytes):>10} {_human(f.b_to_a_bytes):>10} "
               f"{_dur(f.duration):>8}  {name}")
     return 0
