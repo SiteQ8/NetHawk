@@ -26,7 +26,7 @@
 </head>
 <body class="f-case">
 <a class="skip" href="#time">انتقل إلى خط الزمن</a>
-<header class="bar"><div class="wrap"><a class="who" href="https://github.3li.info/ar/">أدوات علي العنزي</a><nav><a class="code" href="https://github.com/SiteQ8/NetHawk">الشيفرة</a><a href="../" lang="en" hreflang="en">English</a><a class="go" href="../../">افتح NetHawk</a></nav></div></header>
+<header class="bar"><div class="wrap"><a class="who" href="https://github.3li.info/ar/"><span class="by">أدوات&nbsp;</span>علي العنزي</a><nav><a class="code" href="https://github.com/SiteQ8/NetHawk">الشيفرة</a><a href="../" lang="en" hreflang="en">English</a><a class="go" href="../../">افتح NetHawk</a></nav></div></header>
 <main>
   <div class="hero wrap">
     <h1 dir="ltr">NetHawk</h1><p class="ask">وقع شيء في الشبكة وليس عندك إلا تسجيل لحركتها، فيقرؤه NetHawk ويقول لك أي جهاز بدأ وماذا فعل ومتى.</p>
@@ -38,7 +38,7 @@
   <section class="s wrap"><h2>ما الذي كشف الجهاز</h2>
     <ol class="story fig"><li><span class="n">1</span><time datetime="05:12:10"><bdi>05:12:10</bdi></time><div><h3>سأل عن عنوان ثم صار يتصل به كل دقيقة</h3><p>خمسة عشر اتصالا إلى <bdi dir="ltr">203.0.113.66</bdi>، وهكذا ينتظر البرنامج المزروع أوامر صاحبه.</p></div><p class="lim"><b>ينبه إليه NetHawk</b> من ثمانية اتصالات منتظمة بينها عشر ثوان أو أكثر</p></li><li><span class="n">2</span><time datetime="05:17:42"><bdi>05:17:42</bdi></time><div><h3>جرب 25 منفذا في خادم الملفات خلال ثلاث ثوان</h3><p>لم يفتح له منها إلا منفذ FTP.</p></div><p class="lim"><b>ينبه إليه NetHawk</b> من خمسة عشر منفذا إذا لم يكتمل أكثر المحاولات</p></li><li><span class="n">3</span><time datetime="05:19:05"><bdi>05:19:05</bdi></time><div><h3>دخل من المنفذ الذي فتح له</h3><p>بروتوكول FTP لا يشفر شيئا، فاسم المستخدم وكلمة المرور مقروءان في التسجيل، ثم أرسل الخادم إليه 12 ميجابايت.</p></div><p class="lim"><b>ينبه إليه NetHawk</b> عند أي جلسة FTP أو Telnet، لأنها بلا تشفير</p></li><li><span class="n">4</span><time datetime="05:27:30"><bdi>05:27:30</bdi></time><div><h3>أخرج ما أخذه إلى عنوان آخر</h3><p>خرج 12.1 ميجابايت إلى <bdi dir="ltr">198.51.100.23</bdi> ولم يرجع منه إلا 9 كيلوبايت، والمعتاد أن ينزل الجهاز أكثر مما يرفع.</p></div><p class="lim"><b>ينبه إليه NetHawk</b> إذا خرج 5 ميجابايت أو أكثر وكانت خمسة أضعاف ما دخل</p></li></ol></section>
   <section class="s wrap"><h2>وينبهك إلى غير هذا</h2><div class="fig"><ul class="also"><li>عشرون اسما عشوائيا تحت نطاق واحد، فقد تكون البيانات خارجة داخل أسئلة DNS.</li><li>عشرون سؤالا عن أسماء لا وجود لها، وهكذا يبحث البرنامج الخبيث عن خادمه.</li><li>كلمة مرور أرسلت إلى موقع بلا تشفير.</li><li>اتصال واحد بقي ساعة أو أكثر.</li><li>جهاز في الداخل يجرب خمسين عنوانا في الخارج ولا يجيبه أكثرها.</li><li>برنامج مثل curl أو wget يتصفح من جهاز موظف.</li><li>عنوان أو اسم من قائمة تعطيها له.</li></ul></div></section>
-  <section class="s wrap two"><h2>جربه على تسجيلك</h2><div><div class="cmd has" data-done="نسخ"><pre tabindex="0">git clone https://github.com/SiteQ8/NetHawk.git
+  <section class="s wrap two"><h2>جربه على تسجيلك</h2><div><div class="cmd has" data-done="نسخ"><pre tabindex="0">git clone https://github.com/<wbr>SiteQ8/<wbr>NetHawk.git
 cd NetHawk
 python3 -m nethawk analyze capture.pcap
 python3 -m nethawk analyze capture.pcap \
