@@ -1,4 +1,6 @@
-Alexandria: Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+Almarai: Copyright (c) 2019 by Almarai. All rights reserved.
+Commissioner: Copyright 2019 The Commissioner Project Authors (github.com/kosbarts/Commissioner)
+Source Code Pro: Copyright 2010-2023 Adobe, with Reserved Font Name "Source"
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

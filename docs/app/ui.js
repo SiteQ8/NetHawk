@@ -2,17 +2,9 @@
  *
  * Runs entirely in the browser. Analysis happens client side through
  * NetHawkEngine (app/engine.js); nothing is uploaded anywhere.
- *
- * The sign in is a front door for this public demo, not a security control:
- * the check runs in the browser and the credentials are shown on the page.
  */
 (function () {
   "use strict";
-
-  // Demo credentials. Shown on the login card on purpose.
-  var DEMO_USER = "demo";
-  var DEMO_PASS = "nethawk";
-  var SESSION_KEY = "nethawk_demo_signed_in";
 
   var DATA = null;
   var findSev = "all", findQ = "", flowSort = "out", flowDir = "desc", flowQ = "", focusHost = null;
@@ -35,8 +27,8 @@
   function fmtDur(s) { s = Math.floor(Number(s) || 0); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + "h " + m + "m" : (m ? m + "m " + x + "s" : x + "s"); }
   function clock(ts) { if (!ts) return "--:--:--"; return new Date(ts * 1000).toISOString().substr(11, 8); }
   var SEV = { critical: "var(--critical)", high: "var(--high)", medium: "var(--medium)", low: "var(--low)", info: "var(--dim)" };
-  function scoreColor(v) { return v >= 70 ? "var(--critical)" : v >= 40 ? "var(--accent)" : "var(--low)"; }
-  function confColor(v) { return v >= 70 ? "var(--critical)" : v >= 45 ? "var(--accent)" : "var(--low)"; }
+  function scoreColor(v) { return v >= 70 ? "var(--critical)" : v >= 40 ? "var(--medium)" : "var(--low)"; }
+  function confColor(v) { return v >= 70 ? "var(--critical)" : v >= 45 ? "var(--medium)" : "var(--low)"; }
   var TACTIC_ORDER = ["Discovery", "Credential Access", "Command and Control", "Exfiltration"];
   var TECH_TACTIC = {
     "T1046": "Discovery", "T1040": "Credential Access", "T1552": "Credential Access",
@@ -44,30 +36,6 @@
     "T1071.004": "Command and Control", "T1568.002": "Command and Control",
     "T1572": "Command and Control", "T1048": "Exfiltration"
   };
-
-  // ---------- login ----------
-  function showApp() { $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#signout").classList.remove("hidden"); }
-  function signIn(u, p) {
-    if (u === DEMO_USER && p === DEMO_PASS) {
-      try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
-      $("#login-err").textContent = "";
-      showApp(); applyHash();
-      return true;
-    }
-    $("#login-err").textContent = "That is not the demo account: the name is demo and the password is nethawk.";
-    return false;
-  }
-  function signOut() {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-    DATA = null; currentScenario = null;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    $("#dash").innerHTML = "";
-    $("#intro").classList.remove("hidden");
-    $("#exports").classList.add("hidden");
-    $("#app").classList.add("hidden");
-    $("#login").classList.remove("hidden");
-    $("#signout").classList.add("hidden");
-  }
 
   // ---------- analysis ----------
   function analyzeBuffer(buf) {
@@ -417,7 +385,7 @@
     var bmax = Math.max.apply(null, shown.map(function (h) { return bytesBy[h]; }).concat([1])), nodes = "", labels = "";
     shown.forEach(function (h) {
       var p = posByHost[h], sc = scores[h] || 0;
-      var color = sc >= 70 ? "var(--critical)" : sc >= 40 ? "var(--accent)" : internalSet[h] ? "var(--low)" : "var(--dim)";
+      var color = sc >= 70 ? "var(--critical)" : sc >= 40 ? "var(--medium)" : internalSet[h] ? "var(--low)" : "var(--dim)";
       var r = (6 + 10 * Math.sqrt(bytesBy[h] / bmax)).toFixed(1);
       var op = !focusHost ? 1 : (h === focusHost || neighbors[h] ? 1 : 0.2);
       nodes += '<circle data-host="' + esc(h) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + color + '" fill-opacity="' + op + '" stroke="' + (h === focusHost ? "var(--text)" : "var(--well)") + '" stroke-width="2" style="cursor:pointer"><title>' + esc(h) + (sc ? ", risk " + sc : "") + ", " + fmtBytes(bytesBy[h]) + "</title></circle>";
@@ -430,7 +398,7 @@
     });
     var legend = '<div class="legend">'
       + '<span><i style="background:var(--critical)"></i>Risk of 70 or more</span>'
-      + '<span><i style="background:var(--accent)"></i>Risk of 40 to 69</span>'
+      + '<span><i style="background:var(--medium)"></i>Risk of 40 to 69</span>'
       + '<span><i style="background:var(--low)"></i>Inside the network</span>'
       + '<span><i style="background:var(--dim)"></i>Outside</span></div>';
     var note = '<p class="note">' + (hosts.length > most ? "The " + most + " busiest of " + hosts.length + " hosts. " : "") + "The larger the circle, the more it sent and received. Press a host to see only its conversations.</p>";
@@ -515,14 +483,6 @@
   window.addEventListener("load", function () {
     if (window.__nethawkWired) return;
     window.__nethawkWired = true;
-    // login form
-    var form = $("#login-form");
-    if (form) form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      signIn($("#username").value.trim(), $("#password").value);
-    });
-    try { if (sessionStorage.getItem(SESSION_KEY) === "1") { showApp(); applyHash(); } } catch (e) {}
-
     // dropzone
     var dz = $("#drop"), fi = $("#file");
     dz.addEventListener("click", function () { fi.click(); });
@@ -537,7 +497,6 @@
     Array.prototype.forEach.call(document.querySelectorAll(".samp"), function (b) {
       b.addEventListener("click", function () { loadScenario(b.getAttribute("data-scenario")); });
     });
-    $("#signout").addEventListener("click", signOut);
     $("#again").addEventListener("click", function () { DATA = null; currentScenario = null; $("#dash").innerHTML = ""; $("#exports").classList.add("hidden"); $("#intro").classList.remove("hidden"); $("#err").textContent = ""; updateHash(); });
     $("#dl-json").addEventListener("click", exportJson);
     $("#dl-ioc").addEventListener("click", exportIndicators);
@@ -550,7 +509,7 @@
     document.addEventListener("keydown", function (e) {
       var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
       if (tag === "input" || tag === "textarea") return;
-      if (!DATA || $("#app").classList.contains("hidden")) return;
+      if (!DATA) return;
       if (e.key === "Escape") { if (focusHost) { setFocus(focusHost); e.preventDefault(); } return; }
       if (e.key === "ArrowDown") { moveFocus(1); e.preventDefault(); return; }
       if (e.key === "ArrowUp") { moveFocus(-1); e.preventDefault(); return; }
@@ -562,17 +521,19 @@
       var b = e.target.closest && e.target.closest("[data-tour]");
       if (!b || DATA) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      showApp();
       loadScenario("incident", function () { b.click(); });
     }, true);
 
     // Optional preview mode: render a supplied analysis without a file.
     if (window.NETHAWK_PREVIEW) {
-      showApp();
       DATA_NAME = window.NETHAWK_PREVIEW.__name || "sample.pcap";
       $("#exports").classList.remove("hidden");
       $("#intro").classList.add("hidden");
       render(window.NETHAWK_PREVIEW);
+      return;
     }
+
+    // a link can name a sample and a view of it
+    applyHash();
   });
 })();

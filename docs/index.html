@@ -7,7 +7,7 @@
 <meta name="description" content="NetHawk reads a packet capture and rebuilds the attack in it, host by host and in order. The demo runs in your browser and uploads nothing.">
 <link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <link rel="stylesheet" href="app/styles.css">
-<meta property="og:image" content="https://siteq8.github.io/NetHawk/about/share.jpg">
+<meta property="og:image" content="https://siteq8.github.io/NetHawk/about/share-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="about/guide.css">
 </head>
@@ -18,40 +18,19 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt="">NetHawk <small id="ver"></small></a>
     <nav class="links" aria-label="Site">
-      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">كيف يعمل</span><span data-l="en" lang="en">How it works</span></a>
       <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
       <a class="link" href="https://github.com/SiteQ8/NetHawk">Code on GitHub</a>
-      <button type="button" class="link hidden" id="signout">Sign out</button>
     </nav>
   </div>
 </header>
 
 <main id="main" class="wrap">
 
-  <!-- the door of the public demo; it protects nothing -->
-  <section id="login" class="gate">
-    <div>
-      <h1>Rebuild an attack from a packet capture</h1>
-      <p class="lead">NetHawk reads a capture, groups the traffic by host, and writes out what each suspicious host did and when.</p>
-      <form id="login-form" autocomplete="off">
-        <label class="field" for="username">Username
-          <input id="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="demo">
-        </label>
-        <label class="field" for="password">Password
-          <input id="password" type="password" value="nethawk">
-        </label>
-        <button type="submit" class="btn first">Enter the demo</button>
-        <p id="login-err" class="err" role="alert"></p>
-      </form>
-      <p class="hint">The account is already filled in. It only opens the public demo and is not a security control. Everything runs in your browser and no capture is uploaded.</p>
-    </div>
-    <img class="screen" src="about/shot-en.webp" width="1200" height="750" alt="A sample capture in NetHawk: the hosts by risk on the left, and on the right the attack laid out in time above a written account of it">
-  </section>
-
-  <div id="app" class="hidden">
+  <div id="app">
     <section id="intro" class="pick">
       <header>
-        <h1>Choose a capture</h1>
+        <h1>Rebuild an attack from a packet capture</h1>
         <p>Start with one of the five samples, or open a capture of your own. It is read here in the browser and goes nowhere else.</p>
       </header>
       <div class="samples">

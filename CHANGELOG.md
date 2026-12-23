@@ -7,10 +7,14 @@ Keep a Changelog, and the project uses semantic versioning.
 
 ### Changed
 
+* The demo opens at once with its five samples. It used to ask for a name and a
+  password that were already filled in and protected nothing.
 * The hosted demo, the page of `nethawk serve` and the HTML report share one
   layout: the facts of the capture and the hosts by risk on one side, and the
   incidents on the other.
 * A report saved from the demo opens with the evidence of every incident shown.
+* The demo, the page of `nethawk serve` and the HTML report are dark ink on light
+  paper, and the demo opens on its first screen.
 * The page calls a conversation a conversation everywhere, where it used to say
   flow in some places.
 * On a phone the findings and the conversations are set as short entries in place
@@ -34,7 +38,8 @@ Keep a Changelog, and the project uses semantic versioning.
 
 ### Added
 
-* An About page, a notice on the first visit and a short tour of a result in the
+* A page that explains the tool on the capture of an invented office, with a film
+  of it at work, a notice on the first visit and a short tour of a result in the
   hosted demo.
 
 ## [0.3.1] - 2025

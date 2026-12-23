@@ -24,10 +24,10 @@ MAX_UPLOAD = 300 * 1024 * 1024  # 300 MB safety cap
 
 _CSS = """
 :root {
-  color-scheme: dark;
-  --bg: #10251f; --raised: #17312a; --well: #0b1b16; --line: #2b4a41; --edge: #5b8577;
-  --text: #f1f5f2; --dim: #aec2ba; --accent: #ffd166; --on-accent: #14261f;
-  --critical: #ff8274; --high: #ffa27e; --medium: #f1d793; --low: #8fd2be; --good: #a5deb0; --cool: #a9cdf0;
+  color-scheme: light;
+  --navy: #0f2740; --bg: #ffffff; --raised: #eef2f5; --well: #f7f9fb; --line: #d3dce2; --edge: #8496a3;
+  --text: #11202c; --dim: #43535f; --accent: #1d5aa0; --on-accent: #ffffff;
+  --critical: #a8241b; --high: #ab480a; --medium: #80580d; --low: #1b6847; --good: #1b6847; --cool: #46617a;
   --face: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -54,7 +54,10 @@ button { cursor: pointer; }
 .skip:focus { top: 12px; }
 
 /* the bar at the top */
-.top { background: var(--well); border-bottom: 1px solid var(--line); }
+.top { background: var(--navy); }
+.top .link, .top .brand small { color: #c9d8e6; }
+.top .brand, .top .link:hover { color: #ffffff; }
+.top :focus-visible { outline-color: #ffffff; }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding-block: 10px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-weight: 600; font-size: 1.125rem; text-decoration: none; }
 .brand small { color: var(--dim); font-weight: 400; font-size: .8125rem; }
@@ -63,12 +66,12 @@ button { cursor: pointer; }
 .link:hover { color: var(--text); text-decoration: underline; }
 
 /* controls */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 4px; background: none; font-size: .9375rem; line-height: 1.3; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 2px; background: none; font-size: .9375rem; line-height: 1.3; }
 .btn:hover { border-color: var(--accent); }
-.btn.first { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.first { background: var(--text); border-color: var(--text); color: var(--on-accent); font-weight: 600; }
 .btn:active { transform: translateY(1px); }
 .field { display: grid; gap: 6px; font-size: .9375rem; color: var(--dim); }
-.field input, .controls input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 4px; background: var(--well); color: var(--text); font-size: 1rem; }
+.field input, .controls input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 2px; background: var(--well); color: var(--text); font-size: 1rem; }
 ::placeholder { color: var(--dim); opacity: 1; }
 .err { min-height: 1.6em; color: var(--critical); }
 
@@ -82,7 +85,7 @@ button { cursor: pointer; }
 .samp span { color: var(--dim); font-size: .9375rem; }
 .samp:hover { background: var(--raised); }
 .samp:hover b { color: var(--accent); }
-.drop { display: grid; align-content: center; justify-items: center; gap: 8px; width: 100%; min-height: 260px; padding: 32px 24px; border: 2px dashed var(--edge); border-radius: 6px; background: var(--well); text-align: center; }
+.drop { display: grid; align-content: center; justify-items: center; gap: 8px; width: 100%; min-height: 260px; padding: 32px 24px; border: 1.5px dashed var(--edge); border-radius: 2px; background: var(--well); text-align: center; }
 .drop b { font-weight: 600; font-size: 1.125rem; }
 .drop span { color: var(--dim); text-wrap: balance; }
 .drop:hover, .drop.hot { border-color: var(--accent); }
@@ -224,7 +227,7 @@ p, li, .samp span { text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: no-preference) { .btn, .link, .samp, .drop { transition: border-color .15s, background-color .15s, color .15s; } }
 @media print {
-  :root { color-scheme: light; --bg: #fff; --raised: #fff; --well: #fff; --line: #c9d3cf; --edge: #8fa39b; --text: #12201b; --dim: #41544c; --accent: #7a5600; --critical: #a3271a; --high: #a34416; --medium: #7a5600; --low: #1f6b57; --good: #1f6b2f; --cool: #1d4f7d; }
+  :root { color-scheme: light; --bg: #fff; --raised: #fff; --well: #fff; --line: #d3dce2; --edge: #8496a3; --text: #11202c; --dim: #43535f; --accent: #1d5aa0; --critical: #a8241b; --high: #ab480a; --medium: #80580d; --low: #1b6847; --good: #1b6847; --cool: #46617a; }
   .top, .tools, .nav, .keyhint, .controls { display: none; }
 }
 """
@@ -243,8 +246,8 @@ function fmtBytes(n) { n = Number(n) || 0; var u = ["B", "KB", "MB", "GB", "TB"]
 function fmtDur(s) { s = Math.floor(Number(s) || 0); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + "h " + m + "m" : (m ? m + "m " + x + "s" : x + "s"); }
 function clock(ts) { if (!ts) return "--:--:--"; return new Date(ts * 1000).toISOString().substr(11, 8); }
 var SEV = { critical: "var(--critical)", high: "var(--high)", medium: "var(--medium)", low: "var(--low)", info: "var(--dim)" };
-function scoreColor(v) { return v >= 70 ? "var(--critical)" : v >= 40 ? "var(--accent)" : "var(--low)"; }
-function confColor(v) { return v >= 70 ? "var(--critical)" : v >= 45 ? "var(--accent)" : "var(--low)"; }
+function scoreColor(v) { return v >= 70 ? "var(--critical)" : v >= 40 ? "var(--medium)" : "var(--low)"; }
+function confColor(v) { return v >= 70 ? "var(--critical)" : v >= 45 ? "var(--medium)" : "var(--low)"; }
 var TACTIC_ORDER = ["Discovery", "Credential Access", "Command and Control", "Exfiltration"];
 var TECH_TACTIC = {
   "T1046": "Discovery", "T1040": "Credential Access", "T1552": "Credential Access",
@@ -561,7 +564,7 @@ function renderNetwork() {
   var bmax = Math.max.apply(null, shown.map(function (h) { return bytesBy[h]; }).concat([1])), nodes = "", labels = "";
   shown.forEach(function (h) {
     var p = posByHost[h], sc = scores[h] || 0;
-    var color = sc >= 70 ? "var(--critical)" : sc >= 40 ? "var(--accent)" : internalSet[h] ? "var(--low)" : "var(--dim)";
+    var color = sc >= 70 ? "var(--critical)" : sc >= 40 ? "var(--medium)" : internalSet[h] ? "var(--low)" : "var(--dim)";
     var r = (6 + 10 * Math.sqrt(bytesBy[h] / bmax)).toFixed(1);
     var op = !focusHost ? 1 : (h === focusHost || neighbors[h] ? 1 : 0.2);
     nodes += '<circle data-host="' + esc(h) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + color + '" fill-opacity="' + op + '" stroke="' + (h === focusHost ? "var(--text)" : "var(--well)") + '" stroke-width="2" style="cursor:pointer"><title>' + esc(h) + (sc ? ", risk " + sc : "") + ", " + fmtBytes(bytesBy[h]) + "</title></circle>";
@@ -574,7 +577,7 @@ function renderNetwork() {
   });
   var legend = '<div class="legend">'
     + '<span><i style="background:var(--critical)"></i>Risk of 70 or more</span>'
-    + '<span><i style="background:var(--accent)"></i>Risk of 40 to 69</span>'
+    + '<span><i style="background:var(--medium)"></i>Risk of 40 to 69</span>'
     + '<span><i style="background:var(--low)"></i>Inside the network</span>'
     + '<span><i style="background:var(--dim)"></i>Outside</span></div>';
   var note = '<p class="note">' + (hosts.length > most ? "The " + most + " busiest of " + hosts.length + " hosts. " : "") + "The larger the circle, the more it sent and received. Press a host to see only its conversations.</p>";
@@ -650,14 +653,7 @@ window.addEventListener("load", function () {
 
 _MARK = (
     '<svg width="40" height="40" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 '
-    '64">'
-    '<rect width="64" height="64" rx="14" fill="#14342b"/>'
-    '<g stroke-linecap="round" stroke-linejoin="round">'
-    '<path d="M12 19L32 43L52 19M22 24L32 27L42 24" fill="none" stroke="#ffffff" stroke-width="4.2"/>'
-    '<circle cx="12" cy="19" r="6" fill="#14342b"/><circle cx="52" cy="19" r="6" fill="#14342b"/>'
-    '<circle cx="32" cy="45" r="6.4" fill="#14342b"/><circle cx="12" cy="19" r="4.6" fill="#ffffff"/>'
-    '<circle cx="52" cy="19" r="4.6" fill="#ffffff"/><circle cx="32" cy="45" r="5.4" fill="#ffd166"/>'
-    '</g></svg>'
+    '64"><rect width="64" height="64" rx="5" fill="#0d2038"/><g stroke-width="3.2"><path d="M16 11V53M48 11V53" fill="none" stroke="#f3f6f8" stroke-width="2.8"/><path d="M16 18L47 23M48 28L17 33" fill="none" stroke="#6e7a89" stroke-width="2.6"/><path d="M16 41L47 47" fill="none" stroke="#7fb2ee" stroke-width="4"/><path d="M40.500 41L48 47.200L39.500 50.500" fill="none" stroke="#7fb2ee" stroke-width="2.8"/></g></svg>'
 )
 
 _PAGE = """<!doctype html>

@@ -1,17 +1,16 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="NetHawk">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> NetHawk
 
-# NetHawk
+<!-- film -->
+![Ten seconds of NetHawk: the conversations of an invented office in a list, then what one of its machines did, in order and to the second](docs/about/flow.gif)
 
-NetHawk reads a packet capture and rebuilds the attack in it. It groups the packets into conversations, flags the suspicious ones, and joins what it finds on each host into one incident with a timeline, a confidence figure and a written summary.
+Give it a packet capture and it tells you the attack in order.
 
-It is a Python tool with no dependencies, and the same engine also runs in the browser: [open the demo](https://siteq8.github.io/NetHawk/), sign in with the account that is already filled in, and choose one of five sample captures or a file of your own. The file is read in the browser and is not uploaded.
+**[Open it](https://siteq8.github.io/NetHawk/)** | [How it works](https://siteq8.github.io/NetHawk/about/) | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It groups the packets into conversations, flags the suspicious ones, and joins what it finds on each host into one incident with a timeline, a confidence figure and a written summary.
+
+It is a Python tool with no dependencies, and the same engine also runs in the browser. Choose one of the five sample captures in the demo, or a file of your own. The file is read in the browser and is not uploaded.
 
 <img src="docs/gui.png" width="820" alt="An intrusion in NetHawk: the hosts by risk on the left, the attack laid out in time on the right, and under it what the first host did">
 
@@ -142,48 +141,38 @@ Transfer sizes come from the packet headers, so they are right even when the cap
 
 - It only reads captures. It never sends, injects or changes traffic, and it does not capture live.
 - It sees what the packets show. It cannot look inside TLS, and a finding is a lead to check, not proof.
-- The five samples in the demo are made up: every host, domain and organization in them is fictional, and their results only show how the tool works. A capture you open yourself is read for real.
+- The five samples in the demo are invented: every host, domain and organization in them is fictional, and their results only show how the tool works. A capture you open yourself is read for real.
 
 Use it only on captures of systems you own or have written permission to test, or on evidence handed to you for an investigation.
 
 What comes next is in [ROADMAP.md](ROADMAP.md), what changed is in [CHANGELOG.md](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a detector.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-NetHawk is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+The network chapter of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), describes these signs as they really show in traffic, because the limits of the tool were set on real recordings. The incident response chapter builds its timeline from packets alone, as NetHawk does.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The limits of each detector are tuned on real traffic, so the book describes the signs of an attack as they really show on the network. It adds:
-
-- What an attack looks like in the traffic, from a call home every minute to a large upload (chapter 8, Network and Cloud Security, Residency and Sovereignty)
-- Five sample captures to practise hunting on, each sign tied to its ATT&CK technique (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- An incident timeline built from packets alone, with the evidence behind it (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-
-The [About page](https://siteq8.github.io/NetHawk/about/) shows where each of these lands in the book.
+NetHawk is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+أعطه تسجيلا لحركة الشبكة فيروي لك الهجوم بالترتيب.
 
-&rlm;NetHawk أداة لمحلل الأمن تقرأ ملف الحزم الملتقطة من الشبكة (pcap) وتعيد ترتيب الهجوم كما وقع: أي جهاز بدأه، وماذا فعل، ومتى.
+**[افتحها](https://siteq8.github.io/NetHawk/)** | [شرحها](https://siteq8.github.io/NetHawk/about/ar/)
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) يصف فصل أمن الشبكات علامات الهجوم كما تظهر في الحركة فعلا، لأن حدود الأداة ضبطت على تسجيلات حقيقية، ويبني فصل الاستجابة للحوادث خطه الزمني من الحزم وحدها كما يفعل NetHawk.
 
-تضبط حدود الكواشف في الأداة بالتجربة على حركة حقيقية، فيصف فصل الشبكات علامات الهجوم كما تظهر فعلا.
-
-- علامات الهجوم كما تظهر في حركة الشبكة، من اتصال يتكرر كل دقيقة إلى رفع كبير نحو الخارج (الفصل 7، أمن الشبكات)
-- خمسة ملفات جاهزة للتدريب على صيد التهديدات، كل علامة فيها مربوطة بتقنيتها في ATT&CK (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-- خط زمني لحادثة يبنى من الحزم وحدها، مع الدليل الذي قام عليه (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
-
-في [صفحة عن الأداة](https://siteq8.github.io/NetHawk/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;NetHawk من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

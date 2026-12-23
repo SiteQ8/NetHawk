@@ -116,8 +116,8 @@ def format_json(a: Analysis, version: str) -> str:
 # ------------------------------- html -------------------------------
 
 _CSS = """
-:root{color-scheme:dark;--bg:#10251f;--raised:#17312a;--line:#2b4a41;--text:#f1f5f2;--dim:#aec2ba;--accent:#ffd166;
---critical:#ff8274;--high:#ffa27e;--medium:#f1d793;--low:#8fd2be;--good:#a5deb0}
+:root{color-scheme:light;--bg:#ffffff;--raised:#eef2f5;--line:#d3dce2;--text:#11202c;--dim:#43535f;--accent:#1d5aa0;
+--critical:#a8241b;--high:#ab480a;--medium:#80580d;--low:#1b6847;--good:#1b6847}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
 font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -154,8 +154,8 @@ th{color:var(--dim);font-weight:400;font-size:14px}
 .muted{color:var(--dim)}
 .foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
 @media (max-width:860px){.result{grid-template-columns:minmax(0,1fr);gap:36px}}
-@media print{:root{color-scheme:light;--bg:#fff;--raised:#fff;--line:#c9d3cf;--text:#12201b;--dim:#41544c;--accent:#7a5600;
---critical:#a3271a;--high:#a34416;--medium:#7a5600;--low:#1f6b57;--good:#1f6b2f}}
+@media print{:root{color-scheme:light;--bg:#fff;--raised:#fff;--line:#d3dce2;--text:#11202c;--dim:#43535f;--accent:#1d5aa0;
+--critical:#a8241b;--high:#ab480a;--medium:#80580d;--low:#1b6847;--good:#1b6847}}
 """
 
 _SEV_CSSVAR = {"critical": "--critical", "high": "--high", "medium": "--medium", "low": "--low", "info": "--dim"}
@@ -169,11 +169,11 @@ _KIND = {
 
 
 def _score_color(score: int) -> str:
-    return "--critical" if score >= 70 else "--accent" if score >= 40 else "--low"
+    return "--critical" if score >= 70 else "--medium" if score >= 40 else "--low"
 
 
 def _conf_color(conf: int) -> str:
-    return "--critical" if conf >= 70 else "--accent" if conf >= 45 else "--low"
+    return "--critical" if conf >= 70 else "--medium" if conf >= 45 else "--low"
 
 
 def format_html(a: Analysis, version: str) -> str:
